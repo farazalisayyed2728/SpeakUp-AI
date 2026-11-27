@@ -1,7 +1,10 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
 from django.views.generic import TemplateView
+
+from apps.profiles.models import UserProfile
 
 PRACTICE_MODES = [
     {
@@ -61,5 +64,12 @@ class LandingView(TemplateView):
 @never_cache
 @login_required
 def dashboard(request):
-    """Placeholder landing spot after login. The real dashboard arrives in Phase 3."""
-    return render(request, "core/dashboard.html")
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    return render(request, "core/dashboard.html", {"profile": profile})
+
+
+@never_cache
+@login_required
+@require_GET
+def recent_sessions(request):
+    return render(request, "core/_recent_sessions.html")

@@ -1,0 +1,50 @@
+{% extends "app/base.html" %}
+{% block title %}Settings — SpeakUp AI{% endblock %}
+{% block app_content %}
+<div class="mx-auto max-w-3xl space-y-7">
+  <header>
+    <p class="text-sm font-semibold uppercase tracking-wide text-violet-ink">Make it yours</p>
+    <h1 class="mt-2 font-display text-3xl font-bold">Settings</h1>
+    <p class="mt-2 text-ink-soft">Choose how you’d like to practise and how the app should feel.</p>
+  </header>
+  <section class="rounded-2xl border border-ink/10 bg-white p-5 shadow-sm sm:p-7">
+    <h2 class="font-display text-xl font-bold">Practice preferences</h2>
+    <form method="post" class="mt-5">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-800" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="space-y-6">
+        {% include "app/_form_field.html" with field=form.daily_goal_minutes %}
+        <div class="flex items-start gap-3">
+          {{ form.reduce_motion }}
+          <div class="space-y-1">
+            <label for="{{ form.reduce_motion.id_for_label }}" class="font-semibold">{{ form.reduce_motion.label }}</label>
+            <p class="text-sm text-ink-soft">{{ form.reduce_motion.help_text }}</p>
+            {% for error in form.reduce_motion.errors %}<p class="text-sm font-medium text-red-700">{{ error }}</p>{% endfor %}
+          </div>
+        </div>
+        <p class="rounded-xl bg-mist/70 p-4 text-sm text-ink-soft">The app also respects the reduced-motion preference set on your device.</p>
+      </div>
+      <button type="submit" class="mt-7 rounded-xl bg-night px-5 py-3 font-semibold text-white hover:bg-night-2">Save settings</button>
+    </form>
+    <div class="mt-5 border-t border-ink/10 pt-5">
+      <button type="button" id="settings-reset-open" class="rounded-xl border border-ink/20 px-4 py-2.5 text-sm font-semibold hover:border-violet">Reset to defaults</button>
+    </div>
+  </section>
+  <section class="rounded-2xl border border-ink/10 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="privacy-heading">
+    <h2 id="privacy-heading" class="font-display text-xl font-bold">Privacy and data</h2>
+    <p class="mt-3 text-ink-soft">Nothing is being recorded or stored yet. Camera and microphone will remain optional, and you’ll be asked before either is used.</p>
+  </section>
+</div>
+
+<dialog id="settings-reset-dialog" class="fixed left-1/2 top-1/2 m-0 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border-0 p-0 shadow-2xl backdrop:bg-night/60" aria-labelledby="settings-reset-heading">
+  <div class="p-6">
+    <h2 id="settings-reset-heading" class="font-display text-xl font-bold">Reset your settings?</h2>
+    <p class="mt-2 text-ink-soft">Your daily goal will return to 10 minutes and reduced motion will be turned off.</p>
+    <form method="post" class="mt-6 flex flex-wrap justify-end gap-3">
+      {% csrf_token %}
+      <button type="button" id="settings-reset-cancel" autofocus class="rounded-xl border border-ink/20 px-4 py-2.5 font-semibold">Cancel</button>
+      <button type="submit" name="action" value="reset" class="rounded-xl bg-night px-4 py-2.5 font-semibold text-white">Reset settings</button>
+    </form>
+  </div>
+</dialog>
+{% endblock %}

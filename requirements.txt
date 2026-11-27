@@ -8,3 +8,4 @@ argon2-cffi>=23.1
 whitenoise>=6.9,<7
 gunicorn>=23,<24
 sentry-sdk>=2.20,<3
+tzdata>=2025.2

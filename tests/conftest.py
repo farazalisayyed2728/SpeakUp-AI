@@ -20,13 +20,11 @@ def make_user(db):
     from django.utils import timezone
 
     from apps.accounts.models import User
-    from apps.profiles.models import UserProfile
 
     def _make(email="ada@example.com", password="correct-horse-battery", verified=True, **extra):
         user = User.objects.create_user(
             email, password, email_verified_at=timezone.now() if verified else None, **extra
         )
-        UserProfile.objects.create(user=user)
         return user
 
     return _make

@@ -44,7 +44,9 @@ export function createOrb(canvas, { onFallback } = {}) {
     onFallback?.();
     return null;
   }
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced =
+    matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    document.body.dataset.reduceMotion === "true";
   const small = innerWidth < 640;
   const COUNT = small ? 3500 : 7500;
 

@@ -1,0 +1,38 @@
+{% extends "app/base.html" %}
+{% block title %}Profile — SpeakUp AI{% endblock %}
+{% block app_content %}
+<div class="mx-auto max-w-3xl space-y-7">
+  <header>
+    <p class="text-sm font-semibold uppercase tracking-wide text-violet-ink">Your account</p>
+    <h1 class="mt-2 font-display text-3xl font-bold">Profile</h1>
+    <p class="mt-2 text-ink-soft">Keep your details and practice preferences up to date.</p>
+  </header>
+  <section class="rounded-2xl border border-ink/10 bg-white p-5 shadow-sm sm:p-7">
+    <dl class="mb-7 grid gap-2 border-b border-ink/10 pb-6 sm:grid-cols-[10rem_1fr]">
+      <dt class="text-sm font-semibold text-ink-soft">Email</dt>
+      <dd class="flex flex-wrap items-center gap-2 break-all">
+        <span>{{ user.email }}</span>
+        {% if user.is_email_verified %}
+        <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">Confirmed</span>
+        {% else %}
+        <span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">Not confirmed</span>
+        {% endif %}
+      </dd>
+    </dl>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-800" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="space-y-5">
+        {% include "app/_form_field.html" with field=form.full_name %}
+        {% include "app/_form_field.html" with field=form.timezone %}
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" id="timezone-detect" class="rounded-xl border border-ink/20 px-4 py-2.5 text-sm font-semibold hover:border-violet">Use my device’s time zone</button>
+          <p id="timezone-status" class="text-sm text-ink-soft" role="status" aria-live="polite"></p>
+        </div>
+        {% include "app/_form_field.html" with field=form.practice_focus %}
+      </div>
+      <button type="submit" class="mt-7 rounded-xl bg-night px-5 py-3 font-semibold text-white hover:bg-night-2">Save profile</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

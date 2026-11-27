@@ -23,9 +23,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: "22", cache: npm}
       - run: pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
       - run: npm ci && npm run build
       - run: ruff check . && ruff format --check .
       - run: python manage.py makemigrations --check --dry-run
         env: {DJANGO_SETTINGS_MODULE: config.settings.test}
       - run: python -m pytest --cov=apps
+      - run: python -m pytest tests/browser
       - run: docker build -t speakup-ai .

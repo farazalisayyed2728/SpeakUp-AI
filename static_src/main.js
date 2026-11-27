@@ -47,3 +47,105 @@ document.addEventListener("alpine:init", () => {
 
 Alpine.start();
 initTilt();
+
+const appLayout = document.getElementById("app-layout");
+const sidebarToggle = document.getElementById("sidebar-toggle");
+if (appLayout && sidebarToggle) {
+  const storageKey = "speakup.sidebar-collapsed";
+  function setSidebarCollapsed(collapsed, persist = false) {
+    appLayout.dataset.sidebarCollapsed = String(collapsed);
+    sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
+    sidebarToggle.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+    sidebarToggle.querySelector(".nav-label").textContent = collapsed
+      ? "Expand sidebar"
+      : "Collapse sidebar";
+    if (persist) {
+      try {
+        localStorage.setItem(storageKey, String(collapsed));
+      } catch (error) {
+        console.warn("Unable to save the sidebar preference.", error);
+      }
+    }
+  }
+  try {
+    setSidebarCollapsed(localStorage.getItem(storageKey) === "true");
+  } catch (error) {
+    console.warn("Unable to read the sidebar preference.", error);
+  }
+  sidebarToggle.addEventListener("click", () => {
+    setSidebarCollapsed(appLayout.dataset.sidebarCollapsed !== "true", true);
+  });
+}
+
+const mobileMenu = document.getElementById("mobile-menu");
+const menuButtons = [
+  document.getElementById("menu-open"),
+  document.getElementById("bottom-menu-open"),
+].filter(Boolean);
+if (mobileMenu) {
+  menuButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      if (!mobileMenu.open) mobileMenu.showModal();
+    });
+  });
+  document.getElementById("menu-close")?.addEventListener("click", () => mobileMenu.close());
+  mobileMenu.addEventListener("close", () => {
+    menuButtons.forEach((button) => button.setAttribute("aria-expanded", "false"));
+  });
+  mobileMenu.addEventListener("click", (event) => {
+    if (event.target === mobileMenu) mobileMenu.close();
+  });
+  menuButtons.forEach((button) => {
+    button.addEventListener("click", () => button.setAttribute("aria-expanded", "true"));
+  });
+}
+
+document.querySelectorAll(".toast").forEach((toast) => {
+  const dismiss = () => toast.remove();
+  toast.querySelector(".toast-close")?.addEventListener("click", dismiss);
+  window.setTimeout(dismiss, 5000);
+});
+
+document.getElementById("timezone-detect")?.addEventListener("click", () => {
+  const input = document.getElementById("id_timezone");
+  const status = document.getElementById("timezone-status");
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!zone) throw new Error("The browser did not provide a time zone.");
+    input.value = zone;
+    status.textContent = `Using ${zone}.`;
+  } catch (error) {
+    status.textContent = "Could not detect your device’s time zone. You can enter it above.";
+    console.warn("Unable to detect the device time zone.", error);
+  }
+});
+
+const resetDialog = document.getElementById("settings-reset-dialog");
+document.getElementById("settings-reset-open")?.addEventListener("click", () => {
+  resetDialog?.showModal();
+  document.getElementById("settings-reset-cancel")?.focus();
+});
+document.getElementById("settings-reset-cancel")?.addEventListener("click", () => resetDialog?.close());
+
+function showRecentSessionsError(event) {
+  const target = event.detail?.target;
+  if (!target || target.id !== "recent-sessions") return;
+  const template = document.getElementById("recent-sessions-error");
+  if (template) target.replaceChildren(template.content.cloneNode(true));
+  target.setAttribute("aria-busy", "false");
+}
+document.body.addEventListener("htmx:responseError", showRecentSessionsError);
+document.body.addEventListener("htmx:sendError", showRecentSessionsError);
+document.body.addEventListener("htmx:afterSettle", (event) => {
+  if (event.detail?.target?.id === "recent-sessions") {
+    event.detail.target.setAttribute("aria-busy", "false");
+  }
+});
+document.body.addEventListener("click", (event) => {
+  if (!event.target.closest("[data-retry-recent]")) return;
+  const target = document.getElementById("recent-sessions");
+  if (target) {
+    target.setAttribute("aria-busy", "true");
+    htmx.ajax("GET", target.getAttribute("hx-get"), { target, swap: "innerHTML" });
+  }
+});

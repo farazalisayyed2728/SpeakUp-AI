@@ -8,7 +8,6 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.core.tasks_util import enqueue
-from apps.profiles.models import UserProfile
 
 from . import audit, tasks, tokens
 from .models import AuditEvent, User
@@ -34,7 +33,8 @@ def register(*, email: str, full_name: str, password: str, tz: str, request) -> 
     try:
         with transaction.atomic():
             user = User.objects.create_user(email, password, full_name=full_name.strip())
-            UserProfile.objects.create(user=user, timezone=tz)
+            user.profile.timezone = tz
+            user.profile.save(update_fields=["timezone", "updated_at"])
     except IntegrityError:
         user = None  # duplicate (also covers a race between two simultaneous sign-ups)
 

@@ -7,6 +7,7 @@ app_name = "core"
 urlpatterns = [
     path("", views.LandingView.as_view(), name="landing"),
     path("dashboard/", views.dashboard, name="dashboard"),
+    path("dashboard/recent-sessions/", views.recent_sessions, name="recent-sessions"),
     path("health/live/", health.live, name="health-live"),
     path("health/ready/", health.ready, name="health-ready"),
 ]

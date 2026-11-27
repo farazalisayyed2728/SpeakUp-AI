@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block body %}
+<div id="app-layout" class="min-h-screen lg:flex">
+  <aside id="app-sidebar" class="hidden w-64 shrink-0 flex-col bg-night px-4 py-6 text-white lg:flex">
+    <a href="{% url 'core:dashboard' %}" class="sidebar-wordmark mb-8 px-3 font-display text-xl font-bold tracking-tight">
+      SpeakUp<span class="text-signal"> AI</span>
+    </a>
+    <button id="sidebar-toggle" type="button" class="mb-5 flex items-center justify-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm text-white/80 hover:border-signal hover:text-white" aria-controls="app-sidebar" aria-expanded="true" aria-label="Collapse sidebar">
+      <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 12h16M4 19h16"/><path d="m9 8 4 4-4 4"/></svg>
+      <span class="nav-label">Collapse sidebar</span>
+    </button>
+    {% include "app/_navigation.html" with nav_context="sidebar" %}
+    <div class="mt-auto border-t border-white/15 pt-5">
+      <p class="break-words px-3 text-sm font-semibold">{{ user.full_name|default:user.email }}</p>
+      {% if user.full_name %}<p class="break-all px-3 pt-1 text-xs text-white/60">{{ user.email }}</p>{% endif %}
+      <form method="post" action="{% url 'accounts:logout' %}" class="mt-4">
+        {% csrf_token %}
+        <button type="submit" class="w-full rounded-xl px-3 py-2 text-left text-sm text-white/75 hover:bg-white/10 hover:text-white">Log out</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="flex min-h-screen min-w-0 flex-1 flex-col">
+    <header class="flex items-center justify-between border-b border-ink/10 bg-white px-4 py-3 lg:hidden">
+      <a href="{% url 'core:dashboard' %}" class="font-display text-lg font-bold">SpeakUp<span class="text-violet"> AI</span></a>
+      <button id="menu-open" type="button" class="rounded-xl border border-ink/20 px-3 py-2 text-sm font-semibold" aria-haspopup="dialog" aria-controls="mobile-menu" aria-expanded="false">
+        <span class="sr-only">Open menu</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </header>
+
+    <main id="main" tabindex="-1" class="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pb-28 pt-7 sm:px-6 lg:px-10 lg:pb-10 lg:pt-10">
+      {% if messages %}
+      <div class="mb-6 space-y-3" aria-label="Notifications">
+        {% for message in messages %}
+        <div class="toast flex items-start justify-between gap-4 rounded-xl border border-signal/50 bg-white px-4 py-3 shadow-sm" role="status" aria-live="polite">
+          <p>{{ message }}</p>
+          <button type="button" class="toast-close rounded px-2 font-semibold text-ink-soft hover:text-ink" aria-label="Dismiss notification">×</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% block app_content %}{% endblock %}
+    </main>
+  </div>
+
+  <nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-ink/15 bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(21_15_56/0.08)] lg:hidden" aria-label="Mobile navigation">
+    <a href="{% url 'core:dashboard' %}" class="mobile-nav-link" {% if request.resolver_match.url_name == "dashboard" %}aria-current="page"{% endif %}>
+      <span aria-hidden="true" class="text-lg">⌂</span><span>Home</span>
+    </a>
+    <a href="{% url 'profiles:profile' %}" class="mobile-nav-link" {% if request.resolver_match.url_name == "profile" %}aria-current="page"{% endif %}>
+      <span aria-hidden="true" class="text-lg">◉</span><span>Profile</span>
+    </a>
+    <a href="{% url 'profiles:settings' %}" class="mobile-nav-link" {% if request.resolver_match.url_name == "settings" %}aria-current="page"{% endif %}>
+      <span aria-hidden="true" class="text-lg">⚙</span><span>Settings</span>
+    </a>
+    <button id="bottom-menu-open" type="button" class="mobile-nav-link" aria-haspopup="dialog" aria-controls="mobile-menu" aria-expanded="false">
+      <span aria-hidden="true" class="text-lg">☰</span><span>Menu</span>
+    </button>
+  </nav>
+
+  <dialog id="mobile-menu" aria-label="Main menu" class="fixed inset-y-0 left-0 m-0 mr-auto h-full max-h-none w-[min(20rem,88vw)] max-w-none border-0 bg-night p-0 text-white shadow-2xl backdrop:bg-night/60">
+    <div class="flex h-full flex-col p-5">
+      <div class="mb-8 flex items-center justify-between">
+        <a href="{% url 'core:dashboard' %}" class="font-display text-xl font-bold">SpeakUp<span class="text-signal"> AI</span></a>
+        <button id="menu-close" type="button" class="rounded-lg border border-white/25 px-3 py-2" aria-label="Close menu">Close</button>
+      </div>
+      {% include "app/_navigation.html" with nav_context="drawer" %}
+      <div class="mt-auto border-t border-white/15 pt-5">
+        <p class="break-words font-semibold">{{ user.full_name|default:user.email }}</p>
+        <p class="break-all pt-1 text-xs text-white/60">{{ user.email }}</p>
+        <form method="post" action="{% url 'accounts:logout' %}" class="mt-4">
+          {% csrf_token %}
+          <button type="submit" class="w-full rounded-xl px-3 py-2 text-left text-sm text-white/75 hover:bg-white/10 hover:text-white">Log out</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+</div>
+{% endblock %}

@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="{% static 'dist/app.css' %}?v={{ ASSET_VERSION }}">
   <script type="module" src="{% static 'dist/app.js' %}?v={{ ASSET_VERSION }}"></script>
 </head>
-<body class="antialiased">
+<body class="antialiased" data-reduce-motion="{% if user.is_authenticated and user.profile.reduce_motion %}true{% else %}false{% endif %}">
   <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-saffron focus:text-night focus:px-4 focus:py-2 focus:rounded-lg">Skip to content</a>
   {% block body %}{% endblock %}
 </body>
