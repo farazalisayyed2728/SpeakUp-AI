@@ -44,7 +44,6 @@ services:
   beat:
     <<: *app
     command: celery -A config beat -l info
-    profiles: ["scheduled"]
   mailpit:
     image: axllent/mailpit
     ports: ["8025:8025"]
