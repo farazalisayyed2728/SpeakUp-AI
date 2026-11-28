@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.profiles",
+    "apps.practice",
     # NOTE: the future sessions app must NOT be labelled "sessions" (clashes with
     # django.contrib.sessions). Use apps.practice_sessions.
 ]
