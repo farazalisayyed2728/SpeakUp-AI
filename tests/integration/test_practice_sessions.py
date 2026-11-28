@@ -1,10 +1,14 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
 import pytest
+from django.db import close_old_connections, connection
 from django.test import Client
 from django.urls import reverse
 
 from apps.practice.models import PracticeMode, PracticePrompt
 from apps.practice_sessions.models import PracticeSession
-from apps.practice_sessions.services import create_session
+from apps.practice_sessions.services import create_session, transition_session
 
 pytestmark = pytest.mark.django_db
 
@@ -196,3 +200,38 @@ def test_starting_more_than_ten_sessions_per_hour_is_rate_limited(make_user, pro
 
     assert limited.status_code == 429
     assert PracticeSession.objects.filter(user=user).count() == 10
+
+
+@pytest.mark.skipif(
+    connection.vendor != "postgresql",
+    reason="Concurrent row-lock behavior is verified on PostgreSQL.",
+)
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_finish_requests_complete_once(make_user, prompt):
+    user = make_user()
+    mode, selected_prompt = prompt
+    session, _ = create_session(
+        user=user,
+        mode=mode,
+        prompt=selected_prompt,
+        style=PracticeSession.Style.TYPED,
+        duration_minutes=2,
+    )
+    transition_session(user=user, session_id=session.pk, action="start")
+    barrier = Barrier(2)
+
+    def finish():
+        close_old_connections()
+        try:
+            barrier.wait(timeout=5)
+            return transition_session(user=user, session_id=session.pk, action="finish")
+        finally:
+            close_old_connections()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _index: finish(), range(2)))
+
+    session.refresh_from_db()
+    assert all(result.status == PracticeSession.Status.COMPLETED for result in results)
+    assert session.status == PracticeSession.Status.COMPLETED
+    assert session.active_seconds >= 0

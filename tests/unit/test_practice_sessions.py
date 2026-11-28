@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.practice.models import PracticeMode, PracticePrompt
@@ -108,6 +109,31 @@ def test_duplicate_start_and_finish_are_idempotent(make_user, catalog):
 
     assert completed.active_seconds == repeated.active_seconds == 30
     assert repeated.self_rating is None
+
+
+def test_database_rejects_a_second_active_session(make_user, catalog):
+    user = make_user()
+    mode, prompt = catalog
+    create_session(
+        user=user,
+        mode=mode,
+        prompt=prompt,
+        style="typed",
+        duration_minutes=2,
+    )
+
+    with pytest.raises(IntegrityError), transaction.atomic():
+        PracticeSession.objects.create(
+            user=user,
+            mode=mode,
+            prompt=prompt,
+            mode_name=mode.name,
+            mode_slug=mode.slug,
+            prompt_text=prompt.text,
+            difficulty=prompt.difficulty,
+            style=PracticeSession.Style.TYPED,
+            duration_minutes=2,
+        )
 
 
 def test_invalid_transition_does_not_change_session(make_user, catalog):

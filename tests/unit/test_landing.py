@@ -19,6 +19,20 @@ def test_all_seven_modes_present(client):
     assert "Tell me about a project you are proud of." in html
 
 
+def test_starter_catalog_has_six_prompts_per_mode(db):
+    from apps.practice.models import PracticeMode, PracticePrompt
+
+    assert PracticeMode.objects.filter(is_active=True).count() == 7
+    assert PracticePrompt.objects.filter(is_active=True).count() == 42
+    for mode in PracticeMode.objects.filter(is_active=True):
+        assert mode.prompts.filter(is_active=True).count() == 6
+        assert set(mode.prompts.values_list("difficulty", flat=True)) == {
+            "easy",
+            "medium",
+            "hard",
+        }
+
+
 def test_landing_modes_come_from_active_database_content(client, db):
     from apps.practice.models import PracticeMode
 

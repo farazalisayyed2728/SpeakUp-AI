@@ -1,28 +1,71 @@
-<h1>SpeakUp AI personal assistant </h1>
-# SpeakUp AI — Phase 1 (Foundation) + Landing page
+# SpeakUp AI
 
-## Run with Docker (needs Docker Desktop)
-    cp .env.example .env
-    docker compose up --build        # db, redis, migrate (once), web, worker, mailpit
-    # http://localhost:8000   health: /health/live/  /health/ready/   mail: http://localhost:8025
-    docker compose run --rm web python manage.py createsuperuser
+SpeakUp AI is a browser-based speaking-practice product. Practice sessions are text-only or
+timer-only speak-aloud exercises; the app does not record or upload audio.
 
-## Run without Docker (needs local PostgreSQL + Redis)
-    python -m venv .venv && source .venv/bin/activate
-    pip install -r requirements-dev.txt && python -m playwright install chromium && npm ci && npm run build
-    cp .env.example .env   # point DATABASE_URL / REDIS_URL at localhost
-    python manage.py migrate && python manage.py runserver
+## Code boundaries
 
-## Quality gates
-    ruff check . && ruff format --check .
-    python manage.py makemigrations --check --dry-run
-    python -m pytest            # backend, unit and integration suite
-    python -m pytest tests/browser  # Playwright journeys and accessibility checks
+This is one Django monolith in one repository, with a clear backend/frontend boundary:
 
-## Frontend
-    npm run dev      # rebuilds static/dist on change (Tailwind + Alpine + HTMX + Three.js)
+- **Backend:** Django domain apps and services live under `apps/`. Practice content is in
+  `apps/practice/`; session ownership, lifecycle, and timing are in `apps/practice_sessions/`.
+- **Frontend:** Django templates live under `templates/`; browser JavaScript and CSS sources live
+  under `static_src/`. Vite builds those assets into `static/dist/`.
+- Templates call backend views; business rules and ownership checks stay in backend services.
+  There is no separate SPA or second deployment to maintain.
 
-## Production (Neon)
-    DJANGO_SETTINGS_MODULE=config.settings.production, DATABASE_URL=<Neon URL>, DB_POOLED=true
-    if using the pooled endpoint. Run `migrate` as a separate release step using the DIRECT
-    (non-pooled) connection string.
+## Run with Docker
+
+Requires Docker Desktop. The default stack starts PostgreSQL, Redis, migrations, the Django web
+server, the Celery worker, and Celery Beat (which checks for abandoned sessions every 15 minutes).
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build
+docker compose run --rm web python manage.py createsuperuser
+```
+
+Open the app at `http://localhost:8000`; health checks are at `/health/live/` and `/health/ready/`.
+
+## Run without Docker
+
+Requires local PostgreSQL and Redis. Set `DATABASE_URL` and `REDIS_URL` in `.env` for those
+services. In PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+python -m playwright install chromium
+npm ci
+npm run build
+python manage.py migrate
+python manage.py runserver
+```
+
+Start the background worker and scheduled cleanup in separate terminals:
+
+```powershell
+celery -A config worker -l info -Q default
+celery -A config beat -l info
+```
+
+## Quality checks
+
+```powershell
+ruff check .
+ruff format --check .
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python -m pytest
+python -m pytest tests/browser
+```
+
+## Frontend development
+
+`npm run dev` rebuilds Vite assets while templates and browser code change.
+
+## Production database
+
+Use `config.settings.production` with the Neon `DATABASE_URL`. If the web app uses a pooled
+endpoint, run migrations as a release step with the direct (non-pooled) connection.
