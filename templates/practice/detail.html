@@ -15,7 +15,7 @@
   </section>
 
   <section class="grid gap-4 sm:grid-cols-3" aria-label="Measured session details">
-    <div class="rounded-2xl border border-ink/10 bg-white p-4"><p class="text-sm text-ink-soft">Active duration</p><p class="mt-1 text-xl font-bold">{{ session.active_seconds }} seconds</p></div>
+    <div class="rounded-2xl border border-ink/10 bg-white p-4"><p class="text-sm text-ink-soft">Active duration</p><p class="mt-1 text-xl font-bold">{{ session.active_seconds }} second{{ session.active_seconds|pluralize }}</p></div>
     <div class="rounded-2xl border border-ink/10 bg-white p-4"><p class="text-sm text-ink-soft">Practice style</p><p class="mt-1 text-xl font-bold">{{ session.get_style_display }}</p></div>
     {% if session.style == "typed" %}<div class="rounded-2xl border border-ink/10 bg-white p-4"><p class="text-sm text-ink-soft">Answer length</p><p class="mt-1 text-xl font-bold">{{ word_count }} words</p></div>{% endif %}
   </section>

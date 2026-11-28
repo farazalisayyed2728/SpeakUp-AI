@@ -31,7 +31,7 @@
       {% if session.status == "draft" %}
       <form method="post" action="{% url 'practice:action' session_id=session.pk %}">
         {% csrf_token %}<input type="hidden" name="action" value="start">
-        <button type="submit" class="rounded-xl bg-violet px-4 py-2 font-semibold text-white hover:bg-violet-ink">Start</button>
+        <button type="submit" class="rounded-xl bg-night px-4 py-2 font-semibold text-white hover:bg-night-2">Start</button>
       </form>
       {% elif session.status == "in_progress" %}
       <form method="post" action="{% url 'practice:action' session_id=session.pk %}">
@@ -41,7 +41,7 @@
       {% elif session.status == "paused" %}
       <form method="post" action="{% url 'practice:action' session_id=session.pk %}">
         {% csrf_token %}<input type="hidden" name="action" value="resume">
-        <button type="submit" class="rounded-xl bg-violet px-4 py-2 font-semibold text-white hover:bg-violet-ink">Resume</button>
+        <button type="submit" class="rounded-xl bg-night px-4 py-2 font-semibold text-white hover:bg-night-2">Resume</button>
       </form>
       {% endif %}
     </div>
@@ -82,7 +82,7 @@
       <input type="hidden" name="action" value="finish">
       {% include "app/_form_field.html" with field=finish_form.rating %}
       {% include "app/_form_field.html" with field=finish_form.note %}
-      <button type="submit" class="rounded-xl bg-violet px-5 py-3 font-semibold text-white hover:bg-violet-ink">Finish session</button>
+      <button type="submit" class="rounded-xl bg-night px-5 py-3 font-semibold text-white hover:bg-night-2">Finish session</button>
     </form>
   </section>
   {% endif %}

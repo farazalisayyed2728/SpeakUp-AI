@@ -8,7 +8,7 @@
       <h1 class="mt-2 font-display text-3xl font-bold sm:text-4xl">Session history</h1>
       <p class="mt-2 text-ink-soft">Review your saved sessions. Only you can access your answers and notes.</p>
     </div>
-    <a href="{% url 'practice:modes' %}" class="rounded-xl bg-violet px-4 py-2 font-semibold text-white hover:bg-violet-ink">Start a practice</a>
+    <a href="{% url 'practice:modes' %}" class="rounded-xl bg-night px-4 py-2 font-semibold text-white hover:bg-night-2">Start a practice</a>
   </header>
 
   <form method="get" class="grid gap-4 rounded-2xl border border-ink/10 bg-white p-5 sm:grid-cols-2 xl:grid-cols-5" aria-label="Filter sessions">
@@ -17,7 +17,7 @@
     {% include "app/_form_field.html" with field=form.start_date %}
     {% include "app/_form_field.html" with field=form.end_date %}
     <div class="flex items-end gap-2">
-      <button type="submit" class="rounded-xl bg-violet px-4 py-2 font-semibold text-white hover:bg-violet-ink">Filter</button>
+      <button type="submit" class="rounded-xl bg-night px-4 py-2 font-semibold text-white hover:bg-night-2">Filter</button>
       <a href="{% url 'practice:history' %}" class="rounded-xl border border-ink/20 px-4 py-2 font-semibold">Clear</a>
     </div>
   </form>
@@ -29,7 +29,7 @@
       <div>
         <h2 class="font-semibold">{{ session.mode_name }}</h2>
         <p class="mt-1 text-sm text-ink-soft">{{ session.created_at|date:"M j, Y" }} · {{ session.get_difficulty_display }} · {{ session.get_status_display }}</p>
-        <p class="mt-1 text-sm text-ink-soft">{{ session.active_seconds }} seconds active · {{ session.get_style_display }}</p>
+        <p class="mt-1 text-sm text-ink-soft">{{ session.active_seconds }} second{{ session.active_seconds|pluralize }} active · {{ session.get_style_display }}</p>
       </div>
       {% if session.status == "draft" or session.status == "in_progress" or session.status == "paused" %}
       <a href="{% url 'practice:room' session_id=session.pk %}" class="font-semibold text-violet-ink underline underline-offset-4">Continue</a>
