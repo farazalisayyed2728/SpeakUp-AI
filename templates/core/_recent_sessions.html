@@ -1,4 +1,23 @@
+{% if sessions %}
+<ul class="divide-y divide-ink/10">
+  {% for session in sessions %}
+  <li class="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+    <div>
+      <p class="font-semibold">{{ session.mode_name }}</p>
+      <p class="text-sm text-ink-soft">{{ session.created_at|date:"M j, Y" }} · {{ session.get_status_display }}</p>
+    </div>
+    {% if session.status == "draft" or session.status == "in_progress" or session.status == "paused" %}
+    <a href="{% url 'practice:room' session_id=session.pk %}" class="font-semibold text-violet-ink underline underline-offset-4">Continue</a>
+    {% else %}
+    <a href="{% url 'practice:detail' session_id=session.pk %}" class="font-semibold text-violet-ink underline underline-offset-4">Review</a>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
 <div class="rounded-xl bg-mist/70 p-4">
   <p class="font-semibold">No sessions yet</p>
-  <p class="mt-1 text-sm text-ink-soft">Your completed practice sessions will appear here when practice is available.</p>
+  <p class="mt-1 text-sm text-ink-soft">Completed practice sessions will appear here.</p>
+  <a href="{% url 'practice:modes' %}" class="mt-3 inline-flex font-semibold text-violet-ink underline underline-offset-4">Choose your first practice</a>
 </div>
+{% endif %}

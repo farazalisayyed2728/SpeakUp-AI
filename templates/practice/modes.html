@@ -1,0 +1,48 @@
+{% extends "app/base.html" %}
+{% block title %}Choose a practice — SpeakUp AI{% endblock %}
+{% block app_content %}
+<div class="space-y-7">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-sm font-semibold uppercase tracking-wide text-violet-ink">Practice</p>
+      <h1 class="mt-2 font-display text-3xl font-bold sm:text-4xl">Choose a situation</h1>
+      <p class="mt-3 max-w-2xl text-ink-soft">Practise with text or speak aloud with a timer. Audio is never recorded or uploaded.</p>
+    </div>
+    <a href="{% url 'practice:history' %}" class="font-semibold text-violet-ink underline underline-offset-4">Session history</a>
+  </header>
+
+  {% if active_session %}
+  <aside class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet/20 bg-white p-4" aria-label="Active session">
+    <p><span class="font-semibold">You have an active session:</span> {{ active_session.mode_name }} ({{ active_session.get_status_display|lower }}).</p>
+    <a href="{% url 'practice:room' session_id=active_session.pk %}" class="rounded-xl bg-violet px-4 py-2 font-semibold text-white hover:bg-violet-ink">Continue session</a>
+  </aside>
+  {% endif %}
+
+  {% if modes %}
+  <ul class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+    {% for mode in modes %}
+    <li>
+      {% if mode.active_prompt_count %}
+      <a href="{% url 'practice:setup' mode_slug=mode.slug %}" class="practice-mode--{{ mode.theme }} block h-full rounded-2xl p-5 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-offset-4">
+      {% else %}
+      <article class="rounded-2xl border border-ink/15 bg-white p-5 text-ink-soft">
+      {% endif %}
+        <h2 class="font-display text-xl font-bold {% if mode.active_prompt_count %}text-white{% endif %}">{{ mode.name }}</h2>
+        <p class="mt-2 text-sm {% if mode.active_prompt_count %}text-white/85{% endif %}">{{ mode.blurb }}</p>
+        {% if mode.active_prompt_count %}
+        <p class="mt-5 text-sm font-semibold">{{ mode.active_prompt_count }} practice prompts</p>
+        {% else %}
+        <p class="mt-5 text-sm font-semibold">Prompts are being prepared</p>
+        {% endif %}
+      {% if mode.active_prompt_count %}</a>{% else %}</article>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="rounded-2xl border border-ink/10 bg-white p-6">
+    <h2 class="font-display text-xl font-bold">Practice modes are being prepared</h2>
+    <p class="mt-2 text-ink-soft">Please check back soon.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
