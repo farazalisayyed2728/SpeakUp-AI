@@ -151,3 +151,48 @@ def test_setup_enforces_csrf_for_signed_in_users(make_user):
     )
 
     assert response.status_code == 403
+
+
+def test_starting_more_than_ten_sessions_per_hour_is_rate_limited(make_user, prompt):
+    user = make_user()
+    mode, selected_prompt = prompt
+    client = Client()
+    client.force_login(user)
+    setup_url = reverse("practice:setup", kwargs={"mode_slug": mode.slug})
+
+    for _ in range(10):
+        response = client.post(
+            setup_url,
+            {
+                "difficulty": selected_prompt.difficulty,
+                "prompt": selected_prompt.pk,
+                "style": PracticeSession.Style.TYPED,
+                "duration_minutes": 1,
+            },
+        )
+        assert response.status_code == 302
+        session = PracticeSession.objects.get(
+            user=user,
+            status=PracticeSession.Status.DRAFT,
+        )
+        client.post(
+            reverse("practice:action", kwargs={"session_id": session.pk}),
+            {"action": "start"},
+        )
+        client.post(
+            reverse("practice:action", kwargs={"session_id": session.pk}),
+            {"action": "finish"},
+        )
+
+    limited = client.post(
+        setup_url,
+        {
+            "difficulty": selected_prompt.difficulty,
+            "prompt": selected_prompt.pk,
+            "style": PracticeSession.Style.TYPED,
+            "duration_minutes": 1,
+        },
+    )
+
+    assert limited.status_code == 429
+    assert PracticeSession.objects.filter(user=user).count() == 10
