@@ -169,7 +169,7 @@
         >
         <h3 class="mt-2 text-xl font-semibold">Speak or type</h3>
         <p class="mt-2 text-ink-soft">
-          Use the microphone, add the camera if you like, or answer in text.
+          Type your answer or speak aloud with a timer. No recording is made.
         </p>
       </li>
       <li>
@@ -178,9 +178,10 @@
           aria-hidden="true"
           >3</span
         >
-        <h3 class="mt-2 text-xl font-semibold">Review one fix</h3>
+        <h3 class="mt-2 text-xl font-semibold">Review your session</h3>
         <p class="mt-2 text-ink-soft">
-          Measured numbers like pace and pauses stay separate from suggestions.
+          See the active time and, for typed answers, the word count and your
+          notes.
         </p>
       </li>
       <li>
@@ -191,8 +192,7 @@
         >
         <h3 class="mt-2 text-xl font-semibold">Go again</h3>
         <p class="mt-2 text-ink-soft">
-          Retry with a specific task. Your streak counts completed practice, not
-          logins.
+          Choose one thing to improve and try another prompt at your own pace.
         </p>
       </li>
     </ol>
@@ -204,30 +204,28 @@
     class="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-[1fr_1.2fr]"
   >
     <h2 class="font-display text-4xl font-bold tracking-tight sm:text-5xl">
-      You decide what gets captured
+      Practice without recordings
     </h2>
     <dl class="space-y-7 text-lg">
       <div>
-        <dt class="font-semibold text-signal">
-          Camera and microphone are separate choices
-        </dt>
+        <dt class="font-semibold text-signal">No camera or microphone access</dt>
         <dd class="mt-1 text-white/75">
-          We explain each one before your browser asks, and nothing starts until
-          you press record.
+          Speak-aloud practice uses a timer only. Audio is never recorded or
+          uploaded.
         </dd>
       </div>
       <div>
-        <dt class="font-semibold text-signal">No verdicts from your face</dt>
+        <dt class="font-semibold text-signal">Your typed answer is private</dt>
         <dd class="mt-1 text-white/75">
-          Head and gaze indicators are approximate, and we never label you as
-          confident or nervous from how you look.
+          Answers and notes appear only in your own session history, not in staff
+          admin screens.
         </dd>
       </div>
       <div>
-        <dt class="font-semibold text-signal">Delete whenever you want</dt>
+        <dt class="font-semibold text-signal">Remove a session from history</dt>
         <dd class="mt-1 text-white/75">
-          Recordings are not kept longer than needed, and are never used to
-          train models without a separate opt-in.
+          Removing a session hides it from your history. No practice audio is
+          retained because none is recorded.
         </dd>
       </div>
     </dl>
@@ -241,7 +239,7 @@
     <p class="font-display text-lg font-bold text-white">
       SpeakUp<span class="text-signal"> AI</span>
     </p>
-    <p>Early build. Practice sessions arrive in the next releases.</p>
+    <p>Choose a practice mode after signing in.</p>
   </div>
 </footer>
 {% endblock %}

@@ -51,6 +51,14 @@ def test_mic_not_requested_on_load(client):
     assert '@click="toggle()"' in html
 
 
+def test_landing_describes_current_nonrecorded_practice(client):
+    html = client.get("/").content.decode()
+
+    assert re.search(r"Audio is never recorded or\s+uploaded\.", html)
+    assert "Use the microphone" not in html
+    assert "Your streak counts" not in html
+
+
 def test_no_secrets_or_provider_keys_in_page(client):
     html = client.get("/").content.decode().lower()
     assert "api_key" not in html and "gemini" not in html

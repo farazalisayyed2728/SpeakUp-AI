@@ -13,7 +13,7 @@ def test_unsafe_incoming_request_id_is_replaced(client):
     assert "Injected" not in r["X-Request-ID"] and len(r["X-Request-ID"]) == 32
 
 
-def test_security_headers_present(client):
+def test_security_headers_present(client, db):
     r = client.get("/")
     assert r["X-Content-Type-Options"] == "nosniff"
     assert r["X-Frame-Options"] == "DENY"
