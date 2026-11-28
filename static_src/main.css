@@ -56,6 +56,14 @@
 
 .strip { scrollbar-width: thin; scrollbar-color: var(--color-violet) transparent; }
 
+.practice-mode--violet { background: linear-gradient(150deg, #7b5cff, #4a2fd0); }
+.practice-mode--teal { background: linear-gradient(150deg, #1f7a8c, #134e5e); }
+.practice-mode--rose { background: linear-gradient(150deg, #d9488b, #8b2e63); }
+.practice-mode--amber { background: linear-gradient(150deg, #e08a1e, #a35a0a); }
+.practice-mode--blue { background: linear-gradient(150deg, #3a5bd9, #22379a); }
+.practice-mode--green { background: linear-gradient(150deg, #2d9d6f, #17604a); }
+.practice-mode--indigo { background: linear-gradient(150deg, #6c4ab6, #3b2679); }
+
 @layer components {
   .app-nav-link {
     @apply flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-white/75 transition hover:bg-white/10 hover:text-white;
