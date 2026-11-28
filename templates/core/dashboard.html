@@ -6,8 +6,8 @@
     <div class="relative z-10 max-w-2xl lg:max-w-[calc(100%-15rem)]">
       <p class="text-sm font-semibold uppercase tracking-[0.16em] text-signal">Your speaking practice</p>
       <h1 id="welcome-heading" class="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">Welcome{% if user.full_name %}, {{ user.full_name }}{% endif %}.</h1>
-      <p class="mt-3 max-w-xl text-white/75">A little practice makes the next conversation easier. Your dashboard is ready when you are.</p>
-      <p class="mt-5 inline-flex rounded-full border border-white/20 px-3 py-1 text-sm text-white/80">Practice is coming soon</p>
+      <p class="mt-3 max-w-xl text-white/75">Choose a situation, practise at your pace, and come back to review what you completed.</p>
+      <a href="{% url 'practice:modes' %}" class="mt-5 inline-flex rounded-full bg-signal px-4 py-2 font-semibold text-night hover:bg-white">Choose a practice</a>
     </div>
     <div class="pointer-events-none relative -mt-3 ml-auto h-24 w-24 opacity-80 sm:h-36 sm:w-36 lg:absolute lg:-right-8 lg:-top-5 lg:mt-0 lg:h-60 lg:w-60" x-data="orbBackdrop">
       <canvas x-ref="canvas" class="h-full w-full" aria-hidden="true"></canvas>
@@ -34,7 +34,7 @@
         <p class="text-sm font-semibold uppercase tracking-wide text-ink-soft">Your activity</p>
         <h2 id="recent-heading" class="mt-1 font-display text-2xl font-bold">Recent sessions</h2>
       </div>
-      <span class="text-sm text-ink-soft">Practice history will be available soon</span>
+      <a href="{% url 'practice:history' %}" class="font-semibold text-violet-ink underline underline-offset-4">View history</a>
     </div>
     <div id="recent-sessions" class="mt-5" hx-get="{% url 'core:recent-sessions' %}" hx-trigger="load" hx-swap="innerHTML" aria-live="polite" aria-busy="true">
       <div class="space-y-3" aria-hidden="true">

@@ -6,6 +6,7 @@ from django.views.decorators.http import require_GET
 from django.views.generic import TemplateView
 
 from apps.practice.models import PracticeMode, PracticePrompt
+from apps.practice_sessions.models import PracticeSession
 from apps.profiles.models import UserProfile
 
 
@@ -38,4 +39,9 @@ def dashboard(request):
 @login_required
 @require_GET
 def recent_sessions(request):
-    return render(request, "core/_recent_sessions.html")
+    sessions = (
+        PracticeSession.objects.filter(user=request.user)
+        .exclude(status=PracticeSession.Status.DELETED)
+        .order_by("-created_at", "-pk")[:5]
+    )
+    return render(request, "core/_recent_sessions.html", {"sessions": sessions})
