@@ -45,6 +45,30 @@ document.addEventListener("alpine:init", () => {
   }));
 });
 
+document.addEventListener("alpine:init", () => {
+  Alpine.data("practiceTimer", (activeSeconds, segmentStartedAt) => ({
+    display: `${Math.floor(Number(activeSeconds) / 60)}:${String(Number(activeSeconds) % 60).padStart(2, "0")}`,
+    baseSeconds: Number(activeSeconds) || 0,
+    startedAt: Date.parse(segmentStartedAt),
+    interval: null,
+    init() {
+      this.update();
+      if (Number.isFinite(this.startedAt)) {
+        this.interval = window.setInterval(() => this.update(), 1000);
+      }
+    },
+    update() {
+      const currentSeconds = Number.isFinite(this.startedAt)
+        ? this.baseSeconds + Math.max(0, Math.floor((Date.now() - this.startedAt) / 1000))
+        : this.baseSeconds;
+      this.display = `${Math.floor(currentSeconds / 60)}:${String(currentSeconds % 60).padStart(2, "0")}`;
+    },
+    destroy() {
+      if (this.interval) window.clearInterval(this.interval);
+    },
+  }));
+});
+
 Alpine.start();
 initTilt();
 
@@ -148,4 +172,83 @@ document.body.addEventListener("click", (event) => {
     target.setAttribute("aria-busy", "true");
     htmx.ajax("GET", target.getAttribute("hx-get"), { target, swap: "innerHTML" });
   }
+});
+
+document.querySelectorAll("[data-answer-autosave]").forEach((form) => {
+  const answer = form.elements.answer;
+  const status = form.querySelector("#answer-save-status");
+  const wordCount = form.querySelector("[data-word-count]");
+  const retry = form.querySelector("[data-save-retry]");
+  let debounceTimer;
+  let saving = false;
+  let queued = false;
+
+  function scheduleSave() {
+    window.clearTimeout(debounceTimer);
+    debounceTimer = window.setTimeout(save, 700);
+  }
+
+  async function save() {
+    if (saving) {
+      queued = true;
+      return;
+    }
+    saving = true;
+    queued = false;
+    const submittedAnswer = answer.value;
+    status.textContent = "Saving…";
+    retry.hidden = true;
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        body: new FormData(form),
+        credentials: "same-origin",
+      });
+      const result = await response.json();
+      if (!response.ok || !result.saved) {
+        throw new Error(result.error || `Save failed with status ${response.status}.`);
+      }
+      wordCount.textContent = String(result.word_count);
+      if (answer.value === submittedAnswer) {
+        form.dataset.dirty = "false";
+        status.textContent = "Saved.";
+      } else {
+        form.dataset.dirty = "true";
+        scheduleSave();
+      }
+    } catch (error) {
+      form.dataset.dirty = "true";
+      status.textContent = "Could not save. Keep this page open and retry.";
+      retry.hidden = false;
+      console.warn("Unable to autosave the practice answer.", error);
+    } finally {
+      saving = false;
+      if (queued) scheduleSave();
+    }
+  }
+
+  answer.addEventListener("input", () => {
+    form.dataset.dirty = "true";
+    status.textContent = "Unsaved changes.";
+    scheduleSave();
+  });
+  retry.addEventListener("click", save);
+});
+
+window.addEventListener("beforeunload", (event) => {
+  if ([...document.querySelectorAll("[data-answer-autosave]")].some(
+    (form) => form.dataset.dirty === "true",
+  )) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+});
+
+const deleteSessionDialog = document.querySelector("[data-delete-session-dialog]");
+document.querySelector("[data-delete-session-open]")?.addEventListener("click", () => {
+  deleteSessionDialog?.showModal();
+  deleteSessionDialog?.querySelector("[data-delete-session-cancel]")?.focus();
+});
+deleteSessionDialog?.querySelector("[data-delete-session-cancel]")?.addEventListener("click", () => {
+  deleteSessionDialog.close();
 });
