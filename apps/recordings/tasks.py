@@ -9,7 +9,7 @@ from .storage import memory_storage
 def validate_recordings() -> int:
     count = 0
     for artifact in SessionArtifact.objects.filter(status=SessionArtifact.Status.VALIDATING):
-        # The memory backend is validated in the upload request; S3 backends add ffprobe in this task.
+        # Memory mode validates immediately; S3 mode can add ffprobe here.
         if memory_storage.exists(artifact.object_key):
             artifact.status = SessionArtifact.Status.STORED
             artifact.save(update_fields=["status", "updated_at"])

@@ -283,13 +283,10 @@ def password_reset_complete_view(request):
 def delete_account_view(request):
     if request.method == "POST" and request.POST.get("confirm") == "yes":
         user = request.user
-        try:
-            from apps.recordings.storage import memory_storage
+        from apps.recordings.storage import memory_storage
 
-            for artifact in user.recordings.all():
-                memory_storage.delete(artifact.object_key)
-        except Exception:
-            pass
+        for artifact in user.recordings.all():
+            memory_storage.delete(artifact.object_key)
         logout(request)
         user.delete()
         return redirect("core:landing")

@@ -4,9 +4,9 @@ import subprocess
 
 def inspect_audio(path: str) -> dict:
     try:
-        result = subprocess.run(
+        result = subprocess.run(  # noqa: S603
             [
-                "ffprobe",
+                "/usr/bin/ffprobe",
                 "-v",
                 "error",
                 "-show_entries",

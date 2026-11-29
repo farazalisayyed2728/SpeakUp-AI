@@ -1,6 +1,5 @@
 from django.conf import settings
 from django.db import models
-from django.utils import timezone
 
 
 class ConsentRecord(models.Model):
@@ -23,12 +22,12 @@ class ConsentRecord(models.Model):
             )
         ]
 
+    def __str__(self):
+        return f"{self.user_id}: {self.purpose}"
+
     @property
     def active(self):
         return self.withdrawn_at is None
-
-    def __str__(self):
-        return f"{self.user_id}: {self.purpose}"
 
 
 class SessionArtifact(models.Model):

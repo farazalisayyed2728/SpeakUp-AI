@@ -2,10 +2,8 @@ import hashlib
 import uuid
 from datetime import timedelta
 
-from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
@@ -115,9 +113,7 @@ def upload_view(request, session_id):
 
 @login_required
 def play_view(request, artifact_id):
-    artifact = get_object_or_404(
-        SessionArtifact, pk=artifact_id, user=request.user
-    )
+    artifact = get_object_or_404(SessionArtifact, pk=artifact_id, user=request.user)
     if artifact.status != SessionArtifact.Status.STORED:
         raise Http404
     if not memory_storage.exists(artifact.object_key):
