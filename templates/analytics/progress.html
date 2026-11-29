@@ -1,0 +1,54 @@
+{% extends "app/base.html" %}
+{% block title %}Progress — SpeakUp AI{% endblock %}
+{% block app_content %}
+<div class="mx-auto max-w-5xl space-y-7">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-sm font-semibold uppercase tracking-wide text-violet-ink">Your practice</p>
+      <h1 class="mt-2 font-display text-3xl font-bold">Progress</h1>
+    </div>
+    <nav class="flex gap-2" aria-label="Progress range">
+      <a href="?view=week" class="rounded-xl border px-4 py-2 font-semibold {% if view == 'week' %}border-violet bg-violet/10{% else %}border-ink/20{% endif %}">Week</a>
+      <a href="?view=month" class="rounded-xl border px-4 py-2 font-semibold {% if view == 'month' %}border-violet bg-violet/10{% else %}border-ink/20{% endif %}">Month</a>
+    </nav>
+  </header>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <section class="rounded-2xl border border-ink/10 bg-white p-5"><p class="text-sm text-ink-soft">Sessions</p><p class="mt-1 font-display text-3xl font-bold">{{ totals.sessions|default:0 }}</p></section>
+    <section class="rounded-2xl border border-ink/10 bg-white p-5"><p class="text-sm text-ink-soft">Active time</p><p class="mt-1 font-display text-3xl font-bold">{{ totals.seconds|default:0|divisibleby:60|default:"" }}</p><p class="text-sm text-ink-soft">active minutes</p></section>
+    <section class="rounded-2xl border border-ink/10 bg-white p-5"><p class="text-sm text-ink-soft">XP earned</p><p class="mt-1 font-display text-3xl font-bold">{{ totals.xp|default:0 }}</p></section>
+  </div>
+  <section class="rounded-2xl border border-ink/10 bg-white p-5 sm:p-7" aria-labelledby="practice-chart">
+    <h2 id="practice-chart" class="font-display text-xl font-bold">Active practice time</h2>
+    <p class="mt-2 text-sm text-ink-soft">Active time means time the timer was running. Blank days mean no practice was completed.</p>
+    <div class="mt-5 overflow-x-auto">
+      <svg role="img" aria-labelledby="chart-title chart-desc" viewBox="0 0 760 220" class="min-w-[620px]">
+        <title id="chart-title">Active practice time chart</title>
+        <desc id="chart-desc">A chart of active seconds for each completed session day.</desc>
+        <line x1="40" y1="180" x2="740" y2="180" stroke="#ddd" />
+        {% for day in days %}
+          {% if day.seconds != None %}
+          <rect x="{{ forloop.counter0|add:'40' }}0" y="100" width="18" height="80" rx="4" fill="#7c3aed">
+            <title>{{ day.date }}: {{ day.seconds }} seconds</title>
+          </rect>
+          {% endif %}
+        {% endfor %}
+      </svg>
+    </div>
+    <div class="mt-5 overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead><tr><th class="pb-2">Date</th><th>Sessions</th><th>Active seconds</th><th>XP</th></tr></thead>
+        <tbody>
+          {% for day in days %}
+          <tr class="border-t border-ink/10"><th class="py-2">{{ day.date }}</th><td>{{ day.sessions|default:"No practice" }}</td><td>{{ day.seconds|default:"No practice" }}</td><td>{{ day.xp|default:"No practice" }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="rounded-2xl border border-ink/10 bg-white p-5">
+    <p class="text-sm text-ink-soft">Current streak</p>
+    <p class="mt-1 font-display text-2xl font-bold">{{ streak.current_days }} days</p>
+    <p class="mt-2 text-sm text-ink-soft">Longest streak: {{ streak.longest_days }} days</p>
+  </section>
+</div>
+{% endblock %}
