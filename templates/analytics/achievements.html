@@ -1,0 +1,23 @@
+{% extends "app/base.html" %}
+{% block title %}Achievements — SpeakUp AI{% endblock %}
+{% block app_content %}
+<div class="mx-auto max-w-5xl">
+  <header>
+    <p class="text-sm font-semibold uppercase tracking-wide text-violet-ink">Milestones</p>
+    <h1 class="mt-2 font-display text-3xl font-bold">Achievements</h1>
+  </header>
+  <div class="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {% for achievement in achievements %}
+    <article class="rounded-2xl border border-ink/10 bg-white p-5 {% if achievement.pk not in earned_ids %}opacity-60{% endif %}">
+      <div class="flex h-14 w-14 items-center justify-center rounded-full border-4 border-violet/30 bg-violet/10 text-xl font-bold">{{ achievement.tier|slice:":1"|upper }}</div>
+      <p class="mt-4 text-xs font-semibold uppercase tracking-wide text-ink-soft">{{ achievement.tier }}</p>
+      <h2 class="mt-1 font-display text-lg font-bold">{{ achievement.title }}</h2>
+      <p class="mt-2 text-sm text-ink-soft">{{ achievement.description }}</p>
+      <p class="mt-4 text-sm font-semibold">{% if achievement.pk in earned_ids %}Earned{% else %}Locked{% endif %}</p>
+    </article>
+    {% empty %}
+    <p class="text-ink-soft">Achievements will appear after the first practice session.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

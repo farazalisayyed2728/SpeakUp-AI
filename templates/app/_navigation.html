@@ -7,10 +7,10 @@
     <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg>
     <span class="nav-label">Practice</span>
   </a>
-  <span class="app-nav-link cursor-not-allowed text-white/65" aria-disabled="true" title="Progress is coming soon">
+  <a href="{% url 'analytics:progress' %}" class="app-nav-link" {% if request.resolver_match.namespace == "analytics" %}aria-current="page"{% endif %}>
     <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5m0 14h16M8 15v-4m4 4V7m4 8V9m4 6V4"/></svg>
-    <span class="nav-label">Progress <span class="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[0.65rem] uppercase tracking-wide">Soon</span></span>
-  </span>
+    <span class="nav-label">Progress</span>
+  </a>
   <a href="{% url 'profiles:profile' %}" class="app-nav-link" {% if request.resolver_match.url_name == "profile" %}aria-current="page"{% endif %}>
     <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
     <span class="nav-label">Profile</span>
