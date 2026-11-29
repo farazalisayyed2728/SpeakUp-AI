@@ -1,7 +1,8 @@
+from zoneinfo import ZoneInfo
+
 from celery import shared_task
 from django.contrib.auth import get_user_model
 from django.utils import timezone
-from zoneinfo import ZoneInfo
 
 from apps.practice_sessions.models import PracticeSession
 
@@ -27,7 +28,9 @@ def reconcile_activity() -> dict:
             row["sessions"] += 1
             row["seconds"] += session.active_seconds
 
-        stored_dates = set(DailyActivity.objects.filter(user=user).values_list("local_date", flat=True))
+        stored_dates = set(
+            DailyActivity.objects.filter(user=user).values_list("local_date", flat=True)
+        )
         if set(source) != stored_dates:
             drift += abs(len(set(source) - stored_dates) + len(stored_dates - set(source)))
         for local_date, totals in source.items():
@@ -39,7 +42,10 @@ def reconcile_activity() -> dict:
                     "active_seconds": totals["seconds"],
                 },
             )
-            if activity.sessions_completed != totals["sessions"] or activity.active_seconds != totals["seconds"]:
+            if (
+                activity.sessions_completed != totals["sessions"]
+                or activity.active_seconds != totals["seconds"]
+            ):
                 fixed += 1
         DailyActivity.objects.filter(user=user).exclude(local_date__in=source).delete()
     return {"drift": drift, "fixed": fixed, "checked_at": timezone.now().isoformat()}

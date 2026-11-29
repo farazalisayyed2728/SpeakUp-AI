@@ -2,11 +2,10 @@ from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 from django.db.models import Sum
-from django.utils import timezone
 
 from apps.analytics.models import DailyActivity
-from apps.practice_sessions.models import PracticeSession
 from apps.notifications.models import Notification
+from apps.practice_sessions.models import PracticeSession
 
 from .models import (
     LEVELS,
@@ -46,17 +45,19 @@ def award_completed_session(*, user, session: PracticeSession) -> int:
 
     minimum_seconds = 30
     typed_qualifies = (
-        session.style == PracticeSession.Style.TYPED
-        and len(session.answer_text.split()) >= 10
+        session.style == PracticeSession.Style.TYPED and len(session.answer_text.split()) >= 10
     )
     if session.active_seconds < minimum_seconds or (
         session.style == PracticeSession.Style.TYPED and not typed_qualifies
     ):
         return _update_streak(user, session, local_date)
 
-    daily_before = DailyActivity.objects.filter(user=user, local_date=local_date).aggregate(
-        xp=Sum("xp_earned")
-    )["xp"] or 0
+    daily_before = (
+        DailyActivity.objects.filter(user=user, local_date=local_date).aggregate(
+            xp=Sum("xp_earned")
+        )["xp"]
+        or 0
+    )
     available = max(0, DAILY_XP_CAP - daily_before)
     base_xp = max(1, session.active_seconds // 60)
 
@@ -85,7 +86,9 @@ def award_completed_session(*, user, session: PracticeSession) -> int:
     activity.xp_earned += amount
     activity.save(update_fields=["xp_earned"])
     progress, _ = UserProgress.objects.select_for_update().get_or_create(user=user)
-    progress.total_xp = XPTransaction.objects.filter(user=user).aggregate(total=Sum("amount"))["total"] or 0
+    progress.total_xp = (
+        XPTransaction.objects.filter(user=user).aggregate(total=Sum("amount"))["total"] or 0
+    )
     old_level = progress.level
     progress.level = level_for_xp(progress.total_xp)
     progress.highest_level = max(progress.highest_level, progress.level)
@@ -109,9 +112,12 @@ def award_completed_session(*, user, session: PracticeSession) -> int:
 def _update_streak(user, session: PracticeSession, local_date) -> int:
     profile = getattr(user, "profile", None)
     goal_seconds = (profile.daily_goal_minutes * 60) if profile else 600
-    day_seconds = DailyActivity.objects.filter(user=user, local_date=local_date).aggregate(
-        total=Sum("active_seconds")
-    )["total"] or 0
+    day_seconds = (
+        DailyActivity.objects.filter(user=user, local_date=local_date).aggregate(
+            total=Sum("active_seconds")
+        )["total"]
+        or 0
+    )
     if day_seconds < goal_seconds:
         return 0
 
@@ -154,9 +160,30 @@ def _update_streak(user, session: PracticeSession, local_date) -> int:
 def _check_achievements(user):
     achievements = (
         ("sessions_1", "First step", "Completed one practice session", "bronze", "sessions", 1),
-        ("sessions_10", "Getting consistent", "Completed ten practice sessions", "silver", "sessions", 10),
-        ("sessions_50", "Practice regular", "Completed fifty practice sessions", "gold", "sessions", 50),
-        ("minutes_10", "Ten minutes invested", "Practised for ten minutes", "bronze", "minutes", 10),
+        (
+            "sessions_10",
+            "Getting consistent",
+            "Completed ten practice sessions",
+            "silver",
+            "sessions",
+            10,
+        ),
+        (
+            "sessions_50",
+            "Practice regular",
+            "Completed fifty practice sessions",
+            "gold",
+            "sessions",
+            50,
+        ),
+        (
+            "minutes_10",
+            "Ten minutes invested",
+            "Practised for ten minutes",
+            "bronze",
+            "minutes",
+            10,
+        ),
         ("minutes_60", "One hour invested", "Practised for sixty minutes", "silver", "minutes", 60),
         ("minutes_300", "Five hours invested", "Practised for five hours", "gold", "minutes", 300),
     )
@@ -173,13 +200,19 @@ def _check_achievements(user):
         )
         earned = False
         if rule_type == "sessions":
-            earned = PracticeSession.objects.filter(
-                user=user, status=PracticeSession.Status.COMPLETED
-            ).count() >= rule_value
+            earned = (
+                PracticeSession.objects.filter(
+                    user=user, status=PracticeSession.Status.COMPLETED
+                ).count()
+                >= rule_value
+            )
         else:
-            seconds = DailyActivity.objects.filter(user=user).aggregate(
-                total=Sum("active_seconds")
-            )["total"] or 0
+            seconds = (
+                DailyActivity.objects.filter(user=user).aggregate(total=Sum("active_seconds"))[
+                    "total"
+                ]
+                or 0
+            )
             earned = seconds >= rule_value * 60
         if earned:
             user_achievement, created = UserAchievement.objects.get_or_create(

@@ -2,7 +2,6 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
-
 LEVELS = (
     (0, "Beginner"),
     (100, "Explorer"),
@@ -27,9 +26,7 @@ class XPTransaction(models.Model):
             models.UniqueConstraint(
                 fields=["user", "source", "reason"], name="gamification_unique_reward"
             ),
-            models.CheckConstraint(
-                condition=~Q(amount=0), name="gamification_xp_nonzero"
-            ),
+            models.CheckConstraint(condition=~Q(amount=0), name="gamification_xp_nonzero"),
         ]
         indexes = [models.Index(fields=["user", "-created_at"], name="gamification_xp_user_idx")]
 
@@ -133,3 +130,6 @@ class UserChallenge(models.Model):
                 name="gamification_one_challenge_per_day",
             )
         ]
+
+    def __str__(self):
+        return f"{self.user_id}: {self.challenge_id} {self.local_day}"

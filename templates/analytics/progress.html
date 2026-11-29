@@ -25,13 +25,7 @@
         <title id="chart-title">Active practice time chart</title>
         <desc id="chart-desc">A chart of active seconds for each completed session day.</desc>
         <line x1="40" y1="180" x2="740" y2="180" stroke="#ddd" />
-        {% for day in days %}
-          {% if day.seconds != None %}
-          <rect x="{{ forloop.counter0|add:'40' }}0" y="100" width="18" height="80" rx="4" fill="#7c3aed">
-            <title>{{ day.date }}: {{ day.seconds }} seconds</title>
-          </rect>
-          {% endif %}
-        {% endfor %}
+        {% if chart_points %}<polyline points="{{ chart_points }}" fill="none" stroke="#7c3aed" stroke-width="4" stroke-linejoin="round" />{% endif %}
       </svg>
     </div>
     <div class="mt-5 overflow-x-auto">
