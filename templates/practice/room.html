@@ -67,9 +67,15 @@
     {% endif %}
   </section>
   {% else %}
-  <aside class="rounded-2xl border border-signal/60 bg-white p-5" aria-label="Recording privacy">
-    <h2 class="font-display text-xl font-bold">Speak aloud, privately</h2>
-    <p class="mt-2 text-ink-soft">Say your answer out loud at your own pace. The timer measures active time only; your microphone is not accessed, and no audio or transcript is recorded or uploaded.</p>
+  <aside class="rounded-2xl border border-signal/60 bg-white p-5" aria-label="Recording privacy" data-recorder>
+    <h2 class="font-display text-xl font-bold">Optional private recording</h2>
+    <p class="mt-2 text-ink-soft">Microphone recording starts only after consent and after you press Record. It is private, expires after 7 days, and can be deleted.</p>
+    <p class="mt-2 text-sm text-ink-soft" data-recorder-status role="status" aria-live="polite">Recorder idle.</p>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <button type="button" data-record-start class="rounded-xl bg-night px-4 py-2 font-semibold text-white">Record</button>
+      <button type="button" data-record-stop hidden class="rounded-xl border border-red-300 px-4 py-2 font-semibold text-red-700">Stop</button>
+    </div>
+    <a href="{% url 'recordings:consent' %}" class="mt-4 inline-block font-semibold text-violet-ink underline underline-offset-4">Review recording privacy</a>
   </aside>
   {% endif %}
 
