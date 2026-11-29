@@ -24,4 +24,5 @@ urlpatterns = [
         name="password-reset-complete",
     ),
     path("password/change/", views.password_change_view, name="password-change"),
+    path("delete/", views.delete_account_view, name="delete-account"),
 ]

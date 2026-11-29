@@ -280,6 +280,25 @@ def password_reset_complete_view(request):
 @never_cache
 @login_required
 @require_http_methods(["GET", "POST"])
+def delete_account_view(request):
+    if request.method == "POST" and request.POST.get("confirm") == "yes":
+        user = request.user
+        try:
+            from apps.recordings.storage import memory_storage
+
+            for artifact in user.recordings.all():
+                memory_storage.delete(artifact.object_key)
+        except Exception:
+            pass
+        logout(request)
+        user.delete()
+        return redirect("core:landing")
+    return render(request, "accounts/delete_account.html")
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "POST"])
 def password_change_view(request):
     form = StyledPasswordChangeForm(request.user, request.POST or None)
     if request.method == "POST":
