@@ -4,10 +4,13 @@ from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from django.views.generic import TemplateView
+from django.utils import timezone
 
 from apps.practice.models import PracticeMode, PracticePrompt
 from apps.practice_sessions.models import PracticeSession
 from apps.profiles.models import UserProfile
+from apps.analytics.models import DailyActivity
+from apps.gamification.models import LEVELS, UserAchievement, UserProgress, UserStreak
 
 
 class LandingView(TemplateView):
@@ -32,7 +35,36 @@ class LandingView(TemplateView):
 @login_required
 def dashboard(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
-    return render(request, "core/dashboard.html", {"profile": profile})
+    progress, _ = UserProgress.objects.get_or_create(user=request.user)
+    streak, _ = UserStreak.objects.get_or_create(user=request.user)
+    today = timezone.localdate()
+    activity = DailyActivity.objects.filter(user=request.user, local_date=today).first()
+    goal_seconds = profile.daily_goal_minutes * 60
+    practiced_seconds = activity.active_seconds if activity else 0
+    current_threshold = LEVELS[progress.level][0]
+    next_level = progress.level + 1
+    next_threshold = LEVELS[next_level][0] if next_level < len(LEVELS) else progress.total_xp
+    if next_threshold == current_threshold:
+        ring_percent = 100
+    else:
+        ring_percent = min(100, max(0, round((progress.total_xp - current_threshold) * 100 / (next_threshold - current_threshold))))
+    recent_achievements = UserAchievement.objects.filter(user=request.user).select_related("achievement").order_by("-earned_at")[:3]
+    return render(
+        request,
+        "core/dashboard.html",
+        {
+            "profile": profile,
+            "progress": progress,
+            "streak": streak,
+            "today_seconds": practiced_seconds,
+            "goal_seconds": goal_seconds,
+            "ring_percent": ring_percent,
+            "level_name": LEVELS[progress.level][1],
+            "next_level_name": LEVELS[next_level][1] if next_level < len(LEVELS) else "Maximum level",
+            "next_threshold": next_threshold,
+            "recent_achievements": recent_achievements,
+        },
+    )
 
 
 @never_cache
