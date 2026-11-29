@@ -29,4 +29,9 @@ app.conf.beat_schedule = {
         "schedule": crontab(minute=10, hour=3),
         "options": {"queue": "scheduled"},
     },
+    "analytics-reconciliation": {
+        "task": "analytics.reconcile_activity",
+        "schedule": crontab(minute=15, hour=3),
+        "options": {"queue": "scheduled"},
+    },
 }
