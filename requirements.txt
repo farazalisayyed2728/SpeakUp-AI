@@ -9,3 +9,5 @@ whitenoise>=6.9,<7
 gunicorn>=23,<24
 sentry-sdk>=2.20,<3
 tzdata>=2025.2
+django-storages>=1.14,<2
+boto3>=1.35,<2
