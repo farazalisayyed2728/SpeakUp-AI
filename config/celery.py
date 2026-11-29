@@ -34,4 +34,14 @@ app.conf.beat_schedule = {
         "schedule": crontab(minute=15, hour=3),
         "options": {"queue": "scheduled"},
     },
+    "recording-expiry": {
+        "task": "recordings.expire_recordings",
+        "schedule": crontab(minute=30, hour=3),
+        "options": {"queue": "heavy"},
+    },
+    "recording-deletion-retry": {
+        "task": "recordings.retry_deletions",
+        "schedule": crontab(minute="*/15"),
+        "options": {"queue": "heavy"},
+    },
 }
