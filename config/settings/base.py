@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.analytics",
     "apps.gamification",
+    "apps.recordings",
     # NOTE: the future sessions app must NOT be labelled "sessions" (clashes with
     # django.contrib.sessions). Use apps.practice_sessions.
 ]

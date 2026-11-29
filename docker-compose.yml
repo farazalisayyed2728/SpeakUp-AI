@@ -50,5 +50,17 @@ services:
   mailpit:
     image: axllent/mailpit
     ports: ["8025:8025"]
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: speakup
+      MINIO_ROOT_PASSWORD: speakup-local-secret
+    ports: ["9000:9000", "9001:9001"]
+    volumes: ["miniodata:/data"]
+  heavy-worker:
+    <<: *app
+    command: celery -A config worker -l info -Q heavy
 volumes:
   pgdata:
+  miniodata:
