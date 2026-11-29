@@ -134,6 +134,10 @@ def transition_session(*, user, session_id: int, action: str, now=None, rating=N
                 "updated_at",
             ]
         )
+        if action == "finish" and session.status == PracticeSession.Status.COMPLETED:
+            from apps.gamification.services import award_completed_session
+
+            award_completed_session(user=user, session=session)
         return session
 
 
