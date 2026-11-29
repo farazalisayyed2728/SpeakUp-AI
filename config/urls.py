@@ -9,4 +9,5 @@ urlpatterns = [
     path("accounts/", include("apps.accounts.urls")),
     path("notifications/", include(("apps.notifications.urls", "notifications"), namespace="notifications")),
     path("", include(("apps.analytics.urls", "analytics"), namespace="analytics")),
+    path("recordings/", include(("apps.recordings.urls", "recordings"), namespace="recordings")),
 ]
