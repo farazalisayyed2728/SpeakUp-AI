@@ -3,6 +3,7 @@ import Alpine from "alpinejs";
 import htmx from "htmx.org";
 import { createOrb } from "./orb.js";
 import { initTilt } from "./tilt.js";
+import { initRecorder } from "./recorder.js";
 
 window.Alpine = Alpine;
 window.htmx = htmx;
@@ -71,6 +72,7 @@ document.addEventListener("alpine:init", () => {
 
 Alpine.start();
 initTilt();
+initRecorder();
 
 const appLayout = document.getElementById("app-layout");
 const notificationBell = document.getElementById("notification-bell");
