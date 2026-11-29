@@ -10,6 +10,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.core.net import client_ip
 from apps.core.ratelimit import check_all
+from apps.notifications.models import Notification
 
 from . import audit, ratelimits, services
 from .forms import (
@@ -257,6 +258,13 @@ class PasswordResetConfirmPage(PasswordResetConfirmView):
             user.save(update_fields=["email_verified_at"])
         response = super().form_valid(form)
         audit.record(AuditEvent.Type.PASSWORD_RESET_COMPLETED, self.request, user)
+        Notification.objects.create(
+            user=user,
+            kind="security",
+            title="Password reset",
+            body="Your password was reset. If this wasn't you, change it and contact support.",
+            link="/accounts/password/change/",
+        )
         return response
 
 
@@ -282,6 +290,13 @@ def password_change_view(request):
             user = form.save()
             update_session_auth_hash(request, user)  # keep THIS device signed in
             audit.record(AuditEvent.Type.PASSWORD_CHANGED, request, user)
+            Notification.objects.create(
+                user=user,
+                kind="security",
+                title="Password changed",
+                body="Your password was changed. If this wasn't you, change it and contact support.",
+                link="/accounts/password/change/",
+            )
             return _page(
                 request,
                 heading="Password changed",

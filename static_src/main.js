@@ -73,6 +73,20 @@ Alpine.start();
 initTilt();
 
 const appLayout = document.getElementById("app-layout");
+const notificationBell = document.getElementById("notification-bell");
+if (notificationBell) {
+  const refreshUnread = async () => {
+    if (document.hidden) return;
+    try {
+      const response = await fetch("/notifications/unread-count/", { credentials: "same-origin" });
+      if (!response.ok) return;
+      const result = await response.json();
+      notificationBell.setAttribute("aria-label", `${result.count} unread notifications`);
+      notificationBell.querySelector("[data-unread-count]").textContent = String(result.count);
+    } catch (_) {}
+  };
+  window.setInterval(refreshUnread, 60000);
+}
 const sidebarToggle = document.getElementById("sidebar-toggle");
 if (appLayout && sidebarToggle) {
   const storageKey = "speakup.sidebar-collapsed";

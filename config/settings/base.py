@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.profiles",
     "apps.practice",
     "apps.practice_sessions",
+    "apps.notifications",
     # NOTE: the future sessions app must NOT be labelled "sessions" (clashes with
     # django.contrib.sessions). Use apps.practice_sessions.
 ]
@@ -69,6 +70,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.core.context_processors.assets",
+                "apps.notifications.context_processors.notifications",
             ],
         },
     }

@@ -30,6 +30,26 @@
       <button type="button" id="settings-reset-open" class="rounded-xl border border-ink/20 px-4 py-2.5 text-sm font-semibold hover:border-violet">Reset to defaults</button>
     </div>
   </section>
+  <section class="rounded-2xl border border-ink/10 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="reminders-heading">
+    <h2 id="reminders-heading" class="font-display text-xl font-bold">Practice reminders</h2>
+    <p class="mt-2 text-ink-soft">Optional, gentle reminders in your local time. Reminders are off by default.</p>
+    <form method="post" class="mt-5 space-y-5">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="reminders">
+      <div class="flex items-start gap-3">
+        {{ reminder_form.enabled }}
+        <div><label for="{{ reminder_form.enabled.id_for_label }}" class="font-semibold">{{ reminder_form.enabled.label }}</label></div>
+      </div>
+      {% include "app/_form_field.html" with field=reminder_form.channel %}
+      {% include "app/_form_field.html" with field=reminder_form.reminder_time %}
+      {% include "app/_form_field.html" with field=reminder_form.frequency %}
+      <div class="flex items-start gap-3">
+        {{ reminder_form.only_if_not_practised }}
+        <div><label for="{{ reminder_form.only_if_not_practised.id_for_label }}" class="font-semibold">{{ reminder_form.only_if_not_practised.label }}</label></div>
+      </div>
+      <button type="submit" class="rounded-xl bg-night px-5 py-3 font-semibold text-white">Save reminders</button>
+    </form>
+  </section>
   <section class="rounded-2xl border border-ink/10 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="privacy-heading">
     <h2 id="privacy-heading" class="font-display text-xl font-bold">Privacy and data</h2>
     <p class="mt-3 text-ink-soft">Nothing is being recorded or stored yet. Camera and microphone will remain optional, and you’ll be asked before either is used.</p>

@@ -1,0 +1,5 @@
+Hi{% if user.full_name %} {{ user.full_name }}{% endif %},
+
+A gentle reminder: if you'd like, a few minutes of practice can help you prepare. There is no streak or obligation.
+
+Unsubscribe: {{ unsubscribe_url }}

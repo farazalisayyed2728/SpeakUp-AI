@@ -7,4 +7,5 @@ urlpatterns = [
     path("practice/", include("apps.practice_sessions.urls")),
     path("admin/", admin.site.urls),
     path("accounts/", include("apps.accounts.urls")),
+    path("notifications/", include(("apps.notifications.urls", "notifications"), namespace="notifications")),
 ]

@@ -35,11 +35,25 @@ def register(*, email: str, full_name: str, password: str, tz: str, request) -> 
             user = User.objects.create_user(email, password, full_name=full_name.strip())
             user.profile.timezone = tz
             user.profile.save(update_fields=["timezone", "updated_at"])
+            from apps.notifications.models import OutboundEmail
+
+            OutboundEmail.objects.create(
+                kind="verification",
+                user=user,
+                recipient=user.email,
+                idempotency_key=f"verification:{user.pk}",
+            )
     except IntegrityError:
         user = None  # duplicate (also covers a race between two simultaneous sign-ups)
 
     if user is not None:
         audit.record(AuditEvent.Type.REGISTERED, request, user)
+        from apps.notifications.models import OutboundEmail
+
+        OutboundEmail.objects.get_or_create(
+            idempotency_key=f"verification:{user.pk}",
+            defaults={"kind": "verification", "user": user, "recipient": user.email},
+        )
         enqueue(tasks.send_verification_email, user.pk)  # after commit
         return
 
@@ -48,6 +62,12 @@ def register(*, email: str, full_name: str, password: str, tz: str, request) -> 
         AuditEvent.Type.REGISTER_DUPLICATE, request, existing, email=audit.fingerprint(email)
     )
     if existing is not None:
+        from apps.notifications.models import OutboundEmail
+
+        OutboundEmail.objects.get_or_create(
+            idempotency_key=f"already-registered:{existing.pk}:{timezone.now().date()}",
+            defaults={"kind": "already_registered", "user": existing, "recipient": existing.email},
+        )
         enqueue(tasks.send_already_registered_email, existing.pk)
 
 
@@ -68,6 +88,17 @@ def verify_email(token: str, request) -> VerifyResult:
         user.email_verified_at = timezone.now()
         user.save(update_fields=["email_verified_at"])
     audit.record(AuditEvent.Type.EMAIL_VERIFIED, request, user)
+    from apps.notifications.models import Notification
+
+    Notification.objects.get_or_create(
+        user=user,
+        kind="welcome",
+        defaults={
+            "title": "Welcome to SpeakUp AI",
+            "body": "Your email is confirmed. You're ready to start practising.",
+            "link": "/practice/",
+        },
+    )
     return VerifyResult.VERIFIED
 
 
@@ -76,6 +107,12 @@ def resend_verification(email: str, request) -> None:
     user = User.objects.filter(email=email, is_active=True).first()
     audit.record(AuditEvent.Type.VERIFICATION_RESENT, request, user, email=audit.fingerprint(email))
     if user is not None and not user.is_email_verified:
+        from apps.notifications.models import OutboundEmail
+
+        OutboundEmail.objects.get_or_create(
+            idempotency_key=f"verification:{user.pk}",
+            defaults={"kind": "verification", "user": user, "recipient": user.email},
+        )
         enqueue(tasks.send_verification_email, user.pk)
 
 
@@ -86,4 +123,10 @@ def request_password_reset(email: str, request) -> None:
         AuditEvent.Type.PASSWORD_RESET_REQUESTED, request, user, email=audit.fingerprint(email)
     )
     if user is not None:
+        from apps.notifications.models import OutboundEmail
+
+        OutboundEmail.objects.get_or_create(
+            idempotency_key=f"password-reset:{user.pk}:{timezone.now().date()}",
+            defaults={"kind": "password_reset", "user": user, "recipient": user.email},
+        )
         enqueue(tasks.send_password_reset_email, user.pk)

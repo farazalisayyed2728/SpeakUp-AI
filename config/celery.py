@@ -12,5 +12,21 @@ app.conf.beat_schedule = {
     "abandon-stale-practice-sessions": {
         "task": "practice_sessions.abandon_stale_sessions",
         "schedule": crontab(minute="*/15"),
-    }
+        "options": {"queue": "scheduled"},
+    },
+    "email-sweeper": {
+        "task": "notifications.sweep_outbox",
+        "schedule": crontab(minute="*/3"),
+        "options": {"queue": "scheduled"},
+    },
+    "reminder-dispatch": {
+        "task": "notifications.dispatch_reminders",
+        "schedule": crontab(minute="*/15"),
+        "options": {"queue": "scheduled"},
+    },
+    "notification-retention": {
+        "task": "notifications.cleanup",
+        "schedule": crontab(minute=10, hour=3),
+        "options": {"queue": "scheduled"},
+    },
 }

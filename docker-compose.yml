@@ -41,6 +41,9 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
+  scheduled-worker:
+      <<: *app
+      command: celery -A config worker -l info -Q scheduled
   beat:
     <<: *app
     command: celery -A config beat -l info
