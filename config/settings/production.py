@@ -23,4 +23,40 @@ SECURE_HSTS_PRELOAD = env_bool("DJANGO_HSTS_PRELOAD", False)
 if SENTRY_DSN:
     import sentry_sdk
 
-    sentry_sdk.init(dsn=SENTRY_DSN, send_default_pii=False, traces_sample_rate=0.0)
+    def scrub_sentry_event(event, hint):
+        sensitive = {
+            "authorization",
+            "cookie",
+            "password",
+            "token",
+            "api_key",
+            "gemini_api_key",
+            "email",
+            "transcript",
+            "signed_url",
+        }
+
+        def scrub(value):
+            if isinstance(value, dict):
+                return {
+                    key: "[redacted]"
+                    if str(key).lower() in sensitive
+                    or any(
+                        word in str(key).lower()
+                        for word in ("email", "token", "secret", "transcript")
+                    )
+                    else scrub(item)
+                    for key, item in value.items()
+                }
+            if isinstance(value, list):
+                return [scrub(item) for item in value]
+            return value
+
+        return scrub(event)
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        send_default_pii=False,
+        traces_sample_rate=0.0,
+        before_send=scrub_sentry_event,
+    )

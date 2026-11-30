@@ -34,8 +34,8 @@ class SessionSetupForm(forms.Form):
             mode=mode, is_active=True
         ).order_by("sort_order", "pk")
         self.fields["prompt"].empty_label = "Choose a random prompt"
-        self.fields["prompt"].label_from_instance = (
-            lambda prompt: f"{prompt.get_difficulty_display()}: {prompt.text}"
+        self.fields["prompt"].label_from_instance = lambda prompt: (
+            f"{prompt.get_difficulty_display()}: {prompt.text}"
         )
         for field in self.fields.values():
             field.widget.attrs["class"] = FIELD_CLASS

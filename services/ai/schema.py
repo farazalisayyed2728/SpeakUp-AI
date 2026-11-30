@@ -15,8 +15,7 @@ def _strings(value, limit=20, length_limit=2000):
     if len(value) > limit:
         return None
     if any(
-        not isinstance(item, str) or not item.strip() or len(item) > length_limit
-        for item in value
+        not isinstance(item, str) or not item.strip() or len(item) > length_limit for item in value
     ):
         return None
     return value
@@ -66,8 +65,7 @@ def validate_analysis_feedback(data: dict) -> dict:
         if correction["category"] not in ALLOWED_CORRECTION_CATEGORIES:
             raise ValueError("Unknown correction category")
         if any(
-            contains_markup_or_script(correction[key])
-            for key in ("original", "fix", "explanation")
+            contains_markup_or_script(correction[key]) for key in ("original", "fix", "explanation")
         ):
             raise ValueError("Markup is not allowed")
         clean_corrections.append(correction)

@@ -31,3 +31,17 @@ jobs:
       - run: python -m pytest --cov=apps
       - run: python -m pytest tests/browser
       - run: docker build -t speakup-ai .
+      - name: Production settings deploy check
+        run: python manage.py check --deploy
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.production
+          DJANGO_SECRET_KEY: ci-production-check-secret-key-with-at-least-50-characters
+          DJANGO_ALLOWED_HOSTS: localhost
+      - name: Python dependency audit
+        run: pip install pip-audit && pip-audit -r requirements.txt
+      - name: JavaScript dependency audit
+        run: npm run audit
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

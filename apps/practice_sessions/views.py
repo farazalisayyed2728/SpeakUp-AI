@@ -72,9 +72,7 @@ def setup(request, mode_slug):
             prompt = form.cleaned_data["prompt"]
             if prompt is None:
                 prompt = (
-                    PracticePrompt.objects.filter(
-                        mode=mode, difficulty=difficulty, is_active=True
-                    )
+                    PracticePrompt.objects.filter(mode=mode, difficulty=difficulty, is_active=True)
                     .order_by("?")
                     .first()
                 )
@@ -202,9 +200,7 @@ def answer_autosave(request, session_id):
         raise Http404 from None
     except ValidationError as error:
         return JsonResponse({"saved": False, "error": " ".join(error.messages)}, status=400)
-    return JsonResponse(
-        {"saved": True, "word_count": _word_count(session.answer_text)}
-    )
+    return JsonResponse({"saved": True, "word_count": _word_count(session.answer_text)})
 
 
 @login_required
@@ -214,9 +210,7 @@ def history(request):
     queryset = PracticeSession.objects.filter(user=request.user).exclude(
         status=PracticeSession.Status.DELETED
     )
-    mode_rows = (
-        queryset.values_list("mode_slug", "mode_name").distinct().order_by("mode_name")
-    )
+    mode_rows = queryset.values_list("mode_slug", "mode_name").distinct().order_by("mode_name")
     mode_choices = [(slug, name) for slug, name in mode_rows]
     form = SessionHistoryFilterForm(request.GET or None, mode_choices=mode_choices)
     if form.is_valid():

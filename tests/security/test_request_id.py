@@ -17,3 +17,5 @@ def test_security_headers_present(client, db):
     r = client.get("/")
     assert r["X-Content-Type-Options"] == "nosniff"
     assert r["X-Frame-Options"] == "DENY"
+    assert "Content-Security-Policy" in r
+    assert r["Permissions-Policy"].startswith("camera=(self)")

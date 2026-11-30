@@ -72,7 +72,9 @@ def test_analysis_requires_separate_consent(make_user):
     from apps.practice_sessions.services import create_session
 
     mode = PracticeMode.objects.create(slug="interview", name="Interview", blurb="Practice")
-    prompt = PracticePrompt.objects.create(mode=mode, text="Tell me about yourself.", difficulty="easy")
+    prompt = PracticePrompt.objects.create(
+        mode=mode, text="Tell me about yourself.", difficulty="easy"
+    )
     session, _ = create_session(
         user=user,
         mode=mode,

@@ -66,9 +66,7 @@ class AnalysisJob(models.Model):
 
 
 class Transcript(models.Model):
-    job = models.OneToOneField(
-        AnalysisJob, on_delete=models.CASCADE, related_name="transcript"
-    )
+    job = models.OneToOneField(AnalysisJob, on_delete=models.CASCADE, related_name="transcript")
     text = models.TextField()
     segments = models.JSONField(default=list, blank=True)
     language = models.CharField(max_length=20, default="en")
@@ -79,9 +77,7 @@ class Transcript(models.Model):
 
 
 class AnalysisResult(models.Model):
-    job = models.OneToOneField(
-        AnalysisJob, on_delete=models.CASCADE, related_name="result"
-    )
+    job = models.OneToOneField(AnalysisJob, on_delete=models.CASCADE, related_name="result")
     feedback = models.JSONField(default=dict)
     measured_metrics = models.JSONField(default=dict)
     limitations = models.JSONField(default=list)
@@ -130,9 +126,7 @@ class AIProviderConfig(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(
-                fields=["provider", "model"], name="ai_provider_model_unique"
-            )
+            models.UniqueConstraint(fields=["provider", "model"], name="ai_provider_model_unique")
         ]
 
     def __str__(self):

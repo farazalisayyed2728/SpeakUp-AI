@@ -85,7 +85,7 @@ def test_speak_aloud_completion_requires_rating_and_never_renders_answer_input(m
     room = client.get(reverse("practice:room", kwargs={"session_id": session.pk}))
     assert room.status_code == 200
     assert b"no audio or transcript is recorded" in room.content.lower()
-    assert b"name=\"answer\"" not in room.content
+    assert b'name="answer"' not in room.content
 
     response = client.post(
         reverse("practice:action", kwargs={"session_id": session.pk}),

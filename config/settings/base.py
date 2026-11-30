@@ -50,6 +50,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "apps.core.middleware.RequestIDMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.middleware.SecurityHeadersMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -161,6 +162,8 @@ CSRF_COOKIE_SAMESITE = "Lax"
 X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
+CSP_ALLOW_UNSAFE_EVAL = env_bool("CSP_ALLOW_UNSAFE_EVAL", True)
+CSP_REPORT_ONLY = env_bool("CSP_REPORT_ONLY", False)
 
 # --- Logging: structured, with request id; never log secrets -----------------------
 LOGGING = {
@@ -179,6 +182,9 @@ LOGGING = {
 }
 
 SENTRY_DSN = env("SENTRY_DSN", "")
+RECORDING_STORAGE = env("RECORDING_STORAGE", "memory")
+RECORDING_BUCKET = env("RECORDING_BUCKET", "")
+S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", "")
 FEATURE_AI_ENABLED = env_bool("FEATURE_AI_ENABLED", False)  # stays off until Phase 8
 AI_PROVIDER = env("AI_PROVIDER", "fake")
 GEMINI_MODEL = env("GEMINI_MODEL", "gemini-2.5-flash")

@@ -13,6 +13,64 @@ from apps.practice_sessions.models import PracticeSession
 from apps.profiles.models import UserProfile
 
 
+def _error_page(request, status, heading, message):
+    return render(
+        request,
+        "core/error.html",
+        {
+            "heading": heading,
+            "message": message,
+            "request_id": getattr(request, "request_id", ""),
+        },
+        status=status,
+    )
+
+
+def bad_request(request, exception=None):
+    return _error_page(
+        request,
+        400,
+        "We couldn't read that request",
+        "Please check the form and try again.",
+    )
+
+
+def permission_denied(request, exception=None):
+    return _error_page(
+        request,
+        403,
+        "You don't have access",
+        "This page or resource isn't available.",
+    )
+
+
+def page_not_found(request, exception=None):
+    return _error_page(
+        request,
+        404,
+        "Page not found",
+        "The link may have expired or the page may have moved.",
+    )
+
+
+def rate_limited(request, exception=None):
+    return _error_page(
+        request,
+        429,
+        "Too many attempts",
+        "Please wait before trying this action again.",
+    )
+
+
+def server_error(request):
+    return _error_page(
+        request,
+        500,
+        "Something went wrong",
+        "The app is still available. Please try again.",
+    )
+
+
 class LandingView(TemplateView):
     template_name = "core/landing.html"
 
@@ -29,6 +87,18 @@ class LandingView(TemplateView):
             mode.example_prompt = active_prompts[0].text if active_prompts else ""
         ctx["modes"] = modes
         return ctx
+
+
+def privacy(request):
+    return render(request, "core/privacy.html")
+
+
+def terms(request):
+    return render(request, "core/terms.html")
+
+
+def support(request):
+    return render(request, "core/support.html")
 
 
 @never_cache

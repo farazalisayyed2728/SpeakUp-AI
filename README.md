@@ -69,3 +69,15 @@ python -m pytest tests/browser
 
 Use `config.settings.production` with the Neon `DATABASE_URL`. If the web app uses a pooled
 endpoint, run migrations as a release step with the direct (non-pooled) connection.
+
+## Phase 10 release
+
+Use `docs/production-environment.md`, `docs/deployment.md`, `docs/go-live-checklist.md`
+and `docs/runbooks.md`. The deploy workflow requires manual production approval. Before public
+launch, complete real-domain HTTPS, DNS, email deliverability, storage, monitoring, backup,
+rollback and beta verification. The included smoke test is only for deploy-time application checks:
+
+```powershell
+$env:SMOKE_BASE_URL="https://staging.example"
+python scripts/smoke_test.py
+```

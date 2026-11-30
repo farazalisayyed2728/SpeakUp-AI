@@ -62,13 +62,9 @@ def start_view(request, session_id):
             {"error": "You must consent before AI can analyse this recording."}, status=403
         )
     except QuotaReached:
-        return JsonResponse(
-            {"error": "The AI analysis quota has been reached."}, status=429
-        )
+        return JsonResponse({"error": "The AI analysis quota has been reached."}, status=429)
     except Exception:
-        return JsonResponse(
-            {"error": "AI feedback is temporarily unavailable."}, status=503
-        )
+        return JsonResponse({"error": "AI feedback is temporarily unavailable."}, status=503)
     if job.status != AnalysisJob.Status.COMPLETED:
         process_analysis_job_task.apply_async(args=[job.pk], queue="heavy")
     return JsonResponse(

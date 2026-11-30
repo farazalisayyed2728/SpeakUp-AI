@@ -117,9 +117,7 @@ def _usage(job, provider, status, latency_ms, input_tokens=0, output_tokens=0):
 
 def process_analysis_job(job_id):
     job = (
-        AnalysisJob.objects.select_related("recording", "session", "user")
-        .filter(pk=job_id)
-        .first()
+        AnalysisJob.objects.select_related("recording", "session", "user").filter(pk=job_id).first()
     )
     if job is None or job.status == AnalysisJob.Status.COMPLETED:
         return None
@@ -173,9 +171,7 @@ def process_analysis_job(job_id):
         job.stage = "Analysing"
         job.save(update_fields=["status", "stage", "updated_at"])
         started = timezone.now()
-        raw_feedback = provider.analyze_communication(
-            text, getattr(job.session, "prompt_text", "")
-        )
+        raw_feedback = provider.analyze_communication(text, getattr(job.session, "prompt_text", ""))
         latency = int((timezone.now() - started).total_seconds() * 1000)
         feedback = validate_analysis_feedback(raw_feedback)
         metrics = compute_measured_metrics(text, segments)

@@ -207,9 +207,7 @@ def test_scheduled_cleanup_task_abandons_stale_sessions(make_user, catalog):
         duration_minutes=2,
         now=stale_since,
     )
-    transition_session(
-        user=user, session_id=session.pk, action="start", now=stale_since
-    )
+    transition_session(user=user, session_id=session.pk, action="start", now=stale_since)
 
     assert abandon_stale_practice_sessions.run() == 1
     session.refresh_from_db()
