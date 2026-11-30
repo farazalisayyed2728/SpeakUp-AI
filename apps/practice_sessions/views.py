@@ -122,10 +122,14 @@ def _word_count(text):
 def _room_context(session, finish_form=None):
     if finish_form is None:
         finish_form = SessionFinishForm(style=session.style)
+    recording = session.recordings.filter(status="stored").order_by("-created_at", "-pk").first()
+    analysis_job = session.analysis_jobs.order_by("-created_at", "-pk").first()
     return {
         "session": session,
         "finish_form": finish_form,
         "word_count": _word_count(session.answer_text),
+        "recording": recording,
+        "analysis_job": analysis_job,
     }
 
 

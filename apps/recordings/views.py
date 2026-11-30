@@ -126,6 +126,9 @@ def play_view(request, artifact_id):
 @require_POST
 def delete_view(request, artifact_id):
     artifact = get_object_or_404(SessionArtifact, pk=artifact_id, user=request.user)
+    from apps.analysis.services import purge_recording_derived_data
+
+    purge_recording_derived_data(artifact)
     memory_storage.delete(artifact.object_key)
     artifact.status = SessionArtifact.Status.DELETED
     artifact.deleted_at = timezone.now()
@@ -137,7 +140,10 @@ def delete_view(request, artifact_id):
 @require_POST
 def delete_all_view(request):
     artifacts = SessionArtifact.objects.filter(user=request.user)
+    from apps.analysis.services import purge_recording_derived_data
+
     for artifact in artifacts:
+        purge_recording_derived_data(artifact)
         memory_storage.delete(artifact.object_key)
         artifact.status = SessionArtifact.Status.DELETED
         artifact.deleted_at = timezone.now()

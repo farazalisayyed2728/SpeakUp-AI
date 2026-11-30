@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.analytics",
     "apps.gamification",
     "apps.recordings",
+    "apps.analysis",
     # NOTE: the future sessions app must NOT be labelled "sessions" (clashes with
     # django.contrib.sessions). Use apps.practice_sessions.
 ]
@@ -179,6 +180,12 @@ LOGGING = {
 
 SENTRY_DSN = env("SENTRY_DSN", "")
 FEATURE_AI_ENABLED = env_bool("FEATURE_AI_ENABLED", False)  # stays off until Phase 8
+AI_PROVIDER = env("AI_PROVIDER", "fake")
+GEMINI_MODEL = env("GEMINI_MODEL", "gemini-2.5-flash")
+AI_DAILY_ANALYSIS_LIMIT = int(env("AI_DAILY_ANALYSIS_LIMIT", "10"))
+AI_MONTHLY_ANALYSIS_LIMIT = int(env("AI_MONTHLY_ANALYSIS_LIMIT", "100"))
+AI_DAILY_BUDGET_MICRODOLLARS = int(env("AI_DAILY_BUDGET_MICRODOLLARS", "10000000"))
+AI_MONTHLY_BUDGET_MICRODOLLARS = int(env("AI_MONTHLY_BUDGET_MICRODOLLARS", "300000000"))
 
 
 # --- Phase 2: accounts, email, rate limiting -----------------------------------------

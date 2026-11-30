@@ -1,0 +1,27 @@
+{% extends "app/base.html" %}
+{% block title %}AI analysis consent — SpeakUp AI{% endblock %}
+{% block app_content %}
+<div class="mx-auto max-w-2xl space-y-6">
+  <h1 class="font-display text-3xl font-bold">Separate consent for AI analysis</h1>
+  <section class="rounded-2xl border border-ink/10 bg-white p-6">
+    <p>This option sends your stored recording to the selected AI provider for transcription and communication feedback. Your recording consent for microphone access does not cover this.</p>
+    <ul class="mt-4 list-disc space-y-2 pl-5 text-ink-soft">
+      <li>Provider: {{ consent.provider|default:"fake (development provider)" }}</li>
+      <li>Your recording is used only for the analysis you request.</li>
+      <li>The provider and model can retain or process data according to their terms.</li>
+      <li>You can withdraw consent to stop new analyses.</li>
+    </ul>
+    <p class="mt-4 text-sm text-ink-soft">Consent wording version: {{ consent_version }}</p>
+  </section>
+  <form method="post" class="flex gap-3">
+    {% csrf_token %}
+    {% if consent.active %}
+    <input type="hidden" name="action" value="withdraw">
+    <button type="submit" class="rounded-xl border border-ink/20 px-5 py-3 font-semibold">Withdraw consent</button>
+    {% else %}
+    <input type="hidden" name="action" value="agree">
+    <button type="submit" class="rounded-xl bg-night px-5 py-3 font-semibold text-white">I consent to AI analysis</button>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}
