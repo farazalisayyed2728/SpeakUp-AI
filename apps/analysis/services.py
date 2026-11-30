@@ -1,3 +1,5 @@
+import logging
+
 from django.conf import settings
 from django.db.models import Sum
 from django.utils import timezone
@@ -12,7 +14,9 @@ from services.speech import merge_segments
 
 from .models import AIConsent, AIUsageRecord, AnalysisJob, AnalysisResult, Transcript
 
-ANALYSIS_VERSION = "v1"
+ANALYSIS_VERSION = "v2"
+MAX_JOB_ATTEMPTS = 3
+logger = logging.getLogger(__name__)
 
 
 class AnalysisUnavailable(Exception):
@@ -27,6 +31,25 @@ class NoConsent(AnalysisUnavailable):
     pass
 
 
+def analysis_configuration_error():
+    if not getattr(settings, "FEATURE_AI_ENABLED", False):
+        return "AI analysis is currently disabled."
+    provider = getattr(settings, "AI_PROVIDER", "fake")
+    if provider == "gemini":
+        if not getattr(settings, "GEMINI_API_KEY", ""):
+            return "AI feedback is unavailable because the provider is not configured."
+        if (
+            getattr(settings, "AI_INPUT_PRICE_MICRODOLLARS_PER_MILLION", 0) <= 0
+            or getattr(settings, "AI_OUTPUT_PRICE_MICRODOLLARS_PER_MILLION", 0) <= 0
+        ):
+            return "AI usage is paused until current provider pricing is configured."
+    elif provider == "fake" and not getattr(settings, "DEBUG", False):
+        return "The development-only AI provider cannot be used in production."
+    elif provider != "fake":
+        return "The configured AI provider is unsupported."
+    return ""
+
+
 def purge_recording_derived_data(recording):
     AnalysisResult.objects.filter(job__recording=recording).delete()
     Transcript.objects.filter(job__recording=recording).delete()
@@ -37,7 +60,9 @@ def get_provider():
     provider_name = getattr(settings, "AI_PROVIDER", "fake")
     if provider_name == "gemini":
         return GeminiProvider(model=getattr(settings, "GEMINI_MODEL", None))
-    return FakeProvider()
+    if provider_name == "fake":
+        return FakeProvider()
+    raise AnalysisUnavailable("The configured AI provider is unsupported.")
 
 
 def check_quotas(user):
@@ -52,6 +77,9 @@ def check_quotas(user):
 
 
 def check_global_budget():
+    configuration_error = analysis_configuration_error()
+    if configuration_error:
+        raise AnalysisUnavailable(configuration_error)
     now = timezone.now()
     daily = (
         AIUsageRecord.objects.filter(created_at__date=now.date()).aggregate(
@@ -67,41 +95,84 @@ def check_global_budget():
         or 0
     )
     if daily >= getattr(settings, "AI_DAILY_BUDGET_MICRODOLLARS", 10_000_000):
-        raise AnalysisUnavailable
+        raise AnalysisUnavailable("The daily AI spending limit has been reached.")
     if monthly >= getattr(settings, "AI_MONTHLY_BUDGET_MICRODOLLARS", 300_000_000):
-        raise AnalysisUnavailable
+        raise AnalysisUnavailable("The monthly AI spending limit has been reached.")
 
 
 def create_analysis_job(*, user, recording):
-    if not getattr(settings, "FEATURE_AI_ENABLED", False):
-        raise AnalysisUnavailable
-    consent = AIConsent.objects.filter(user=user, withdrawn_at__isnull=True).first()
-    if consent is None:
+    if recording.user_id != user.pk:
+        raise AnalysisUnavailable("Recording is unavailable.")
+    return _create_job(
+        user=user,
+        session=recording.session,
+        recording=recording,
+        input_type="audio",
+    )
+
+
+def create_typed_analysis_job(*, user, session):
+    if session.user_id != user.pk:
+        raise AnalysisUnavailable("Session is unavailable.")
+    if session.style != "typed" or session.status != "completed":
+        raise AnalysisUnavailable("Only completed typed answers can be analysed.")
+    if not session.answer_text.strip():
+        raise AnalysisUnavailable("Write an answer before requesting feedback.")
+    return _create_job(
+        user=user,
+        session=session,
+        input_type="typed",
+        source_text=session.answer_text,
+    )
+
+
+def _create_job(*, user, session, input_type, recording=None, source_text=""):
+    configuration_error = analysis_configuration_error()
+    if configuration_error:
+        raise AnalysisUnavailable(configuration_error)
+    consent = AIConsent.objects.filter(user=user, consented=True, withdrawn_at__isnull=True).first()
+    if consent is None or consent.provider != getattr(settings, "AI_PROVIDER", "fake"):
         raise NoConsent
+    idempotency_part = f"recording:{recording.pk}" if recording else "typed"
+    idempotency_key = f"analysis:{session.pk}:{idempotency_part}:{ANALYSIS_VERSION}"
+    existing = AnalysisJob.objects.filter(idempotency_key=idempotency_key).first()
+    if existing is not None:
+        if existing.status == AnalysisJob.Status.FAILED:
+            if existing.attempts >= MAX_JOB_ATTEMPTS:
+                raise AnalysisUnavailable("Analysis has reached its retry limit.")
+            check_global_budget()
+            existing.status = AnalysisJob.Status.QUEUED
+            existing.error_code = ""
+            existing.error_message = ""
+            existing.stage = ""
+            existing.save(
+                update_fields=["status", "error_code", "error_message", "stage", "updated_at"]
+            )
+        return existing, False
+
     check_quotas(user)
     check_global_budget()
-    idempotency_key = f"analysis:{recording.session_id}:{recording.pk}:{ANALYSIS_VERSION}"
     job, created = AnalysisJob.objects.get_or_create(
         idempotency_key=idempotency_key,
         defaults={
             "user": user,
-            "session": recording.session,
+            "session": session,
             "recording": recording,
+            "input_type": input_type,
+            "source_text": source_text,
             "provider": getattr(settings, "AI_PROVIDER", "fake"),
             "analysis_version": ANALYSIS_VERSION,
         },
     )
-    if not created:
-        if job.status == AnalysisJob.Status.FAILED:
-            job.status = AnalysisJob.Status.QUEUED
-            job.error_code = ""
-            job.error_message = ""
-            job.stage = ""
-            job.save(update_fields=["status", "error_code", "error_message", "stage", "updated_at"])
     return job, created
 
 
 def _usage(job, provider, status, latency_ms, input_tokens=0, output_tokens=0):
+    input_rate = getattr(settings, "AI_INPUT_PRICE_MICRODOLLARS_PER_MILLION", 0)
+    output_rate = getattr(settings, "AI_OUTPUT_PRICE_MICRODOLLARS_PER_MILLION", 0)
+    estimated_cost = (
+        input_tokens * input_rate + output_tokens * output_rate + 999_999
+    ) // 1_000_000
     AIUsageRecord.objects.create(
         user=job.user,
         job=job,
@@ -111,7 +182,19 @@ def _usage(job, provider, status, latency_ms, input_tokens=0, output_tokens=0):
         latency_ms=latency_ms,
         input_tokens=input_tokens,
         output_tokens=output_tokens,
-        estimated_cost_microdollars=0,
+        estimated_cost_microdollars=estimated_cost,
+    )
+
+
+def _record_provider_usage(job, provider, status, latency_ms):
+    usage = getattr(provider, "last_usage", {})
+    _usage(
+        job,
+        provider,
+        status,
+        latency_ms,
+        input_tokens=int(usage.get("promptTokenCount", 0)),
+        output_tokens=int(usage.get("candidatesTokenCount", 0)),
     )
 
 
@@ -127,45 +210,70 @@ def process_analysis_job(job_id):
         job.error_message = "AI analysis is currently unavailable."
         job.save(update_fields=["status", "error_code", "error_message", "updated_at"])
         return job
+    if not AIConsent.objects.filter(
+        user=job.user,
+        provider=job.provider,
+        consented=True,
+        withdrawn_at__isnull=True,
+    ).exists():
+        job.status = AnalysisJob.Status.FAILED
+        job.error_code = "consent_required"
+        job.error_message = "AI consent is no longer active."
+        job.save(update_fields=["status", "error_code", "error_message", "updated_at"])
+        return job
 
-    provider = get_provider()
-    job.provider = provider.provider_name
-    job.model = provider.model_name
-    job.attempts += 1
-    job.save(update_fields=["provider", "model", "attempts", "updated_at"])
+    if job.attempts >= MAX_JOB_ATTEMPTS:
+        job.status = AnalysisJob.Status.FAILED
+        job.error_code = "retry_limit"
+        job.error_message = "Analysis could not be completed after several attempts."
+        job.save(update_fields=["status", "error_code", "error_message", "updated_at"])
+        return job
 
+    provider = None
     try:
-        if job.recording.status == SessionArtifact.Status.DELETED:
-            raise ProviderError("invalid_input", "Recording was deleted")
-        if not memory_storage.exists(job.recording.object_key):
-            raise ProviderError("invalid_input", "Recording is unavailable")
+        job.attempts += 1
+        job.save(update_fields=["attempts", "updated_at"])
+        check_global_budget()
+        provider = get_provider()
+        job.provider = provider.provider_name
+        job.model = provider.model_name
+        job.save(update_fields=["provider", "model", "updated_at"])
+        transcript = Transcript.objects.filter(job=job).first()
+        if transcript is None:
+            if job.input_type == "typed":
+                text = job.source_text.strip()
+                segments = []
+                language = "en"
+            else:
+                if job.recording is None or job.recording.status == SessionArtifact.Status.DELETED:
+                    raise ProviderError("invalid_input", "Recording was deleted")
+                if not memory_storage.exists(job.recording.object_key):
+                    raise ProviderError("invalid_input", "Recording is unavailable")
 
-        content_type = job.recording.detected_type or "application/octet-stream"
-        job.status = AnalysisJob.Status.NORMALISING
-        job.stage = "Preparing audio"
-        job.save(update_fields=["status", "stage", "updated_at"])
-
-        job.status = AnalysisJob.Status.TRANSCRIBING
-        job.stage = "Transcribing"
-        job.save(update_fields=["status", "stage", "updated_at"])
-        audio = memory_storage.objects[job.recording.object_key][0]
-        started = timezone.now()
-        transcription = provider.transcribe_audio(audio, content_type)
-        latency = int((timezone.now() - started).total_seconds() * 1000)
-        text, segments = merge_segments(transcription.get("segments", []))
-        if not text:
-            text = str(transcription.get("text", "")).strip()
-        if not text:
-            raise ProviderError("schema", "Transcript was empty")
-        Transcript.objects.update_or_create(
-            job=job,
-            defaults={
-                "text": text,
-                "segments": segments,
-                "language": str(transcription.get("language", "en"))[:20],
-            },
-        )
-        _usage(job, provider, "success", latency)
+                job.status = AnalysisJob.Status.TRANSCRIBING
+                job.stage = "Transcribing"
+                job.save(update_fields=["status", "stage", "updated_at"])
+                audio, stored_type = memory_storage.get(job.recording.object_key)
+                content_type = job.recording.detected_type or stored_type
+                started = timezone.now()
+                transcription = provider.transcribe_audio(audio, content_type)
+                latency = int((timezone.now() - started).total_seconds() * 1000)
+                text, segments = merge_segments(transcription.get("segments", []))
+                if not text:
+                    text = str(transcription.get("text", "")).strip()
+                language = str(transcription.get("language", "en"))[:20]
+                _record_provider_usage(job, provider, "success", latency)
+            if not text:
+                raise ProviderError("schema", "Transcript was empty")
+            transcript = Transcript.objects.create(
+                job=job,
+                text=text,
+                segments=segments,
+                language=language,
+            )
+        else:
+            text = transcript.text
+            segments = transcript.segments
 
         job.status = AnalysisJob.Status.ANALYSING
         job.stage = "Analysing"
@@ -173,7 +281,7 @@ def process_analysis_job(job_id):
         started = timezone.now()
         raw_feedback = provider.analyze_communication(text, getattr(job.session, "prompt_text", ""))
         latency = int((timezone.now() - started).total_seconds() * 1000)
-        feedback = validate_analysis_feedback(raw_feedback)
+        feedback = validate_analysis_feedback(raw_feedback, transcript=text)
         metrics = compute_measured_metrics(text, segments)
         AnalysisResult.objects.update_or_create(
             job=job,
@@ -185,7 +293,7 @@ def process_analysis_job(job_id):
                 "model": provider.model_name,
             },
         )
-        _usage(job, provider, "success", latency)
+        _record_provider_usage(job, provider, "success", latency)
 
         job.status = AnalysisJob.Status.COMPLETED
         job.stage = "Completed"
@@ -213,15 +321,27 @@ def process_analysis_job(job_id):
         job.status = AnalysisJob.Status.FAILED
         job.error_code = error.code
         job.error_message = "AI feedback is temporarily unavailable."
+        if provider is not None:
+            _record_provider_usage(job, provider, "failed", 0)
+        job.save(update_fields=["status", "error_code", "error_message", "updated_at"])
+    except AnalysisUnavailable as error:
+        job.status = AnalysisJob.Status.FAILED
+        job.error_code = "unavailable"
+        job.error_message = str(error)
         job.save(update_fields=["status", "error_code", "error_message", "updated_at"])
     except ValueError:
         job.status = AnalysisJob.Status.FAILED
         job.error_code = "schema"
         job.error_message = "AI feedback could not be validated."
+        if provider is not None:
+            _record_provider_usage(job, provider, "failed", 0)
         job.save(update_fields=["status", "error_code", "error_message", "updated_at"])
-    except Exception:
+    except Exception as error:
+        logger.error("Analysis job %s failed with %s", job.pk, type(error).__name__)
         job.status = AnalysisJob.Status.FAILED
         job.error_code = "provider_unavailable"
         job.error_message = "AI feedback is temporarily unavailable."
+        if provider is not None:
+            _record_provider_usage(job, provider, "failed", 0)
         job.save(update_fields=["status", "error_code", "error_message", "updated_at"])
     return job

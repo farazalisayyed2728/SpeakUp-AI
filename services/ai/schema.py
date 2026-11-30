@@ -25,7 +25,7 @@ def contains_markup_or_script(value: str) -> bool:
     return bool(re.search(r"<\s*/?\s*(script|style|iframe|object|embed)\b|<[^>]+>", value, re.I))
 
 
-def validate_analysis_feedback(data: dict) -> dict:
+def validate_analysis_feedback(data: dict, transcript: str | None = None) -> dict:
     if not isinstance(data, dict):
         raise ValueError("Analysis must be an object")
     required = (
@@ -68,6 +68,8 @@ def validate_analysis_feedback(data: dict) -> dict:
             contains_markup_or_script(correction[key]) for key in ("original", "fix", "explanation")
         ):
             raise ValueError("Markup is not allowed")
+        if transcript is not None and correction["original"] not in transcript:
+            raise ValueError("Correction does not match the submitted answer")
         clean_corrections.append(correction)
 
     for key in ("better_answer", "next_task"):

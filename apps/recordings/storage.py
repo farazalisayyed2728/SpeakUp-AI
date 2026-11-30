@@ -1,6 +1,8 @@
 import os
 import uuid
 
+from botocore.exceptions import ClientError
+
 
 class MemoryStorage:
     def __init__(self):
@@ -11,6 +13,9 @@ class MemoryStorage:
 
     def exists(self, key: str) -> bool:
         return key in self.objects
+
+    def get(self, key: str) -> tuple[bytes, str]:
+        return self.objects[key]
 
     def delete(self, key: str) -> None:
         self.objects.pop(key, None)
@@ -49,8 +54,14 @@ class S3RecordingStorage:
         try:
             self.client.head_object(Bucket=self.bucket, Key=key)
             return True
-        except Exception:
-            return False
+        except ClientError as error:
+            if error.response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 404:
+                return False
+            raise
+
+    def get(self, key: str) -> tuple[bytes, str]:
+        response = self.client.get_object(Bucket=self.bucket, Key=key)
+        return response["Body"].read(), response.get("ContentType", "application/octet-stream")
 
     def delete(self, key: str) -> None:
         self.client.delete_object(Bucket=self.bucket, Key=key)

@@ -1,4 +1,5 @@
 import logging
+from datetime import timedelta
 
 from celery import shared_task
 from django.conf import settings
@@ -29,6 +30,46 @@ RETRY = {
     "time_limit": 45,
     "acks_late": True,
 }
+
+
+@shared_task(name="accounts.sweep_verification_email", queue="scheduled")
+def sweep_verification_email() -> int:
+    """Requeue account emails left pending after broker or worker interruptions."""
+    from apps.notifications.models import OutboundEmail
+
+    cutoff = timezone.now() - timedelta(minutes=2)
+    queued = 0
+    mapping = {
+        "verification": send_verification_email,
+        "password_reset": send_password_reset_email,
+        "already_registered": send_already_registered_email,
+    }
+    for email in OutboundEmail.objects.filter(
+        kind__in=mapping,
+        status__in=[
+            OutboundEmail.Status.PENDING,
+            OutboundEmail.Status.FAILED,
+        ],
+        next_attempt_at__lte=timezone.now(),
+        created_at__lte=cutoff,
+    ):
+        task = mapping.get(email.kind)
+        if task is None or email.user_id is None:
+            continue
+        if email.status == OutboundEmail.Status.FAILED and email.attempt_count >= 5:
+            continue
+        try:
+            task.apply_async(args=[email.user_id], queue="default")
+            email.status = OutboundEmail.Status.PENDING
+            email.save(
+                update_fields=["status", "updated_at"]
+                if hasattr(email, "updated_at")
+                else ["status"]
+            )
+            queued += 1
+        except Exception:
+            logger.exception("Could not requeue account email %s", email.pk)
+    return queued
 
 
 def _absolute(path: str) -> str:

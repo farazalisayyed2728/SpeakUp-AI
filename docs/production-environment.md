@@ -26,13 +26,18 @@ Fill this for each environment. Production values live only in the host secret m
 | `DEFAULT_FROM_EMAIL` | Yes | Authenticated sender |
 | `SITE_URL` | Yes | Canonical HTTPS URL |
 | `SENTRY_DSN` | Recommended | Scrubbed error reporting |
-| `FEATURE_AI_ENABLED` | Yes | Keep `false` until AI gates close |
+| `FEATURE_AI_ENABLED` | Yes | Keep `false` until consent, provider terms and cost gates are verified |
 | `GEMINI_API_KEY` | AI only | Server secret |
 | `AI_PROVIDER` | AI only | Default `fake`; use `gemini` only in deliberate rollout |
+| `GEMINI_MODEL` | AI only | Model enabled for the configured Gemini API account |
 | `AI_DAILY_ANALYSIS_LIMIT` | AI only | Tight initial limit |
 | `AI_MONTHLY_ANALYSIS_LIMIT` | AI only | Tight initial limit |
 | `AI_DAILY_BUDGET_MICRODOLLARS` | AI only | Real ceiling in microdollars |
 | `AI_MONTHLY_BUDGET_MICRODOLLARS` | AI only | Real ceiling in microdollars |
+| `AI_INPUT_PRICE_MICRODOLLARS_PER_MILLION` | AI only | Current model/tier input price; zero blocks Gemini |
+| `AI_OUTPUT_PRICE_MICRODOLLARS_PER_MILLION` | AI only | Current model/tier output price; zero blocks Gemini |
 | `ALERT_CHANNEL` | Yes | Operational owner notification endpoint |
 
+Set the token prices from the [current Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing)
+for the exact model and API tier; a Gemini API key does not establish billing status or price.
 Secrets must not appear in Git, Docker images, logs or screenshots.

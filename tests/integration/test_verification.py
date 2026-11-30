@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import pytest
 from django.core import mail, signing
 from django.urls import reverse
@@ -73,6 +75,30 @@ def test_verification_email_task_is_idempotent(make_user):
     u.save()
     assert send_verification_email.delay(u.pk).get() == "skipped"
     assert len(mail.outbox) == 1
+
+
+def test_account_email_sweeper_requeues_pending_verification(make_user, settings):
+    from django.utils import timezone
+
+    from apps.accounts.tasks import sweep_verification_email
+    from apps.notifications.models import OutboundEmail
+
+    u = make_user(verified=False)
+    email = OutboundEmail.objects.create(
+        kind="verification",
+        user=u,
+        recipient=u.email,
+        idempotency_key=f"verification:{u.pk}",
+        status=OutboundEmail.Status.PENDING,
+    )
+    OutboundEmail.objects.filter(pk=email.pk).update(
+        created_at=timezone.now() - timedelta(minutes=5)
+    )
+    assert sweep_verification_email.run() == 1
+    assert OutboundEmail.objects.get(user=u).status in {
+        OutboundEmail.Status.PENDING,
+        OutboundEmail.Status.SENT,
+    }
 
 
 def test_superuser_is_created_verified():

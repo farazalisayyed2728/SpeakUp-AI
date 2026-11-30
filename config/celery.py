@@ -44,4 +44,9 @@ app.conf.beat_schedule = {
         "schedule": crontab(minute="*/15"),
         "options": {"queue": "heavy"},
     },
+    "account-email-sweep": {
+        "task": "accounts.sweep_verification_email",
+        "schedule": crontab(minute="*/3"),
+        "options": {"queue": "scheduled"},
+    },
 }

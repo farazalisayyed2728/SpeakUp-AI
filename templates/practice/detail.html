@@ -28,9 +28,37 @@
   {% else %}
   <aside class="rounded-2xl border border-signal/60 bg-white p-5">
     <h2 class="font-display text-xl font-bold">Speak-aloud practice</h2>
-    <p class="mt-2 text-ink-soft">No audio or transcript was recorded or uploaded. This review contains only your timer, self-rating and note.</p>
+    {% if recording %}
+    <p class="mt-2 text-ink-soft">Your recording is stored. You can request a transcript and AI feedback below.</p>
+    {% else %}
+    <p class="mt-2 text-ink-soft">No recording was uploaded, so this review contains only your timer, self-rating and note. Speak-aloud timer practice is not automatically recorded or sent to AI.</p>
+    {% endif %}
   </aside>
   {% endif %}
+
+  <section class="rounded-2xl border border-violet/20 bg-white p-5 sm:p-7" aria-labelledby="ai-coaching-heading">
+    <h2 id="ai-coaching-heading" class="font-display text-xl font-bold">AI coaching</h2>
+    {% if not ai_enabled %}
+    <p class="mt-2 text-ink-soft">AI feedback is currently unavailable. Please try again later.</p>
+    {% elif analysis_job and analysis_job.status == "completed" %}
+    <p class="mt-2 text-ink-soft">Your answer has been analysed.</p>
+    <a href="{% url 'analysis:result' analysis_job.pk %}" class="mt-4 inline-block rounded-xl bg-night px-5 py-3 font-semibold text-white">View corrections and suggestions</a>
+    {% elif analysis_job and analysis_job.status == "failed" %}
+    <p class="mt-2 text-ink-soft">{{ analysis_job.error_message|default:"AI feedback is temporarily unavailable." }}</p>
+    <form method="post" action="{% url 'analysis:retry' analysis_job.pk %}" class="mt-4">{% csrf_token %}<button type="submit" class="rounded-xl border border-ink/20 px-5 py-3 font-semibold">Retry AI feedback</button></form>
+    {% elif analysis_job %}
+    <p class="mt-2 text-ink-soft">Analysis status: {{ analysis_job.get_status_display }}{% if analysis_job.stage %} — {{ analysis_job.stage }}{% endif %}.</p>
+    <a href="{% url 'analysis:result' analysis_job.pk %}" class="mt-4 inline-block rounded-xl border border-ink/20 px-5 py-3 font-semibold">Check feedback status</a>
+    {% elif session.style == "typed" and session.answer_text %}
+    <p class="mt-2 text-ink-soft">Get specific grammar, wording and clarity corrections based on your saved answer and this prompt. Nothing is sent until you request analysis and consent to the configured provider.</p>
+    <form method="post" action="{% url 'analysis:request' session.pk %}" class="mt-4">{% csrf_token %}<button type="submit" class="rounded-xl bg-night px-5 py-3 font-semibold text-white">Analyse my answer with AI</button></form>
+    {% elif recording %}
+    <p class="mt-2 text-ink-soft">Get a transcript and communication feedback from this recording after separate AI consent.</p>
+    <form method="post" action="{% url 'analysis:request' session.pk %}" class="mt-4">{% csrf_token %}<button type="submit" class="rounded-xl bg-night px-5 py-3 font-semibold text-white">Transcribe and analyse recording</button></form>
+    {% else %}
+    <p class="mt-2 text-ink-soft">Write and save an answer, or upload an optional recording, to request AI feedback.</p>
+    {% endif %}
+  </section>
 
   <section class="rounded-2xl border border-ink/10 bg-white p-5 sm:p-7" aria-labelledby="reflection-heading">
     <h2 id="reflection-heading" class="font-display text-xl font-bold">Your reflection</h2>

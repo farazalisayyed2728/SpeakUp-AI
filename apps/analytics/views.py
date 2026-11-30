@@ -48,6 +48,7 @@ def progress_view(request):
         seconds=Sum("active_seconds"),
         xp=Sum("xp_earned"),
     )
+    totals["minutes"] = ((totals["seconds"] or 0) + 59) // 60
     max_seconds = max([day["seconds"] or 0 for day in days] + [1])
     chart_points = []
     for index, day in enumerate(days):

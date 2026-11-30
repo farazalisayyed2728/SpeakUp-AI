@@ -1,5 +1,11 @@
-from .base import *  # noqa: F403
-from .base import env, env_list
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+
+from .base import *  # noqa: E402,F403
+from .base import env, env_list  # noqa: E402
 
 DEBUG = True
 SECRET_KEY = env("DJANGO_SECRET_KEY") or "dev-only-insecure-key-do-not-use-in-production"

@@ -1,7 +1,8 @@
 # SpeakUp AI
 
-SpeakUp AI is a browser-based speaking-practice product. Practice sessions are text-only or
-timer-only speak-aloud exercises; the app does not record or upload audio.
+SpeakUp AI is a browser-based speaking-practice product. Practice sessions can be typed or
+timer-only speak-aloud exercises. Users can separately opt in to upload a recording and then
+separately consent to AI processing; no recording is started or sent automatically.
 
 ## Code boundaries
 

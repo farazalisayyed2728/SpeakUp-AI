@@ -7,15 +7,19 @@
     <h1 class="mt-2 font-display text-3xl font-bold">Your answer review</h1>
   </header>
 
+  {% if job.status == "completed" and result %}
   <section class="grid gap-4 md:grid-cols-2" aria-label="Review panels">
     <article class="rounded-2xl border border-ink/10 bg-white p-5">
-      <h2 class="font-display text-xl font-bold">Measured voice metrics</h2>
-      <p class="mt-1 text-sm text-ink-soft">Computed from timestamps and transcript text.</p>
+      <h2 class="font-display text-xl font-bold">{% if job.input_type == "audio" %}Measured voice metrics{% else %}Answer metrics{% endif %}</h2>
+      <p class="mt-1 text-sm text-ink-soft">Computed from the submitted text and available timestamps. Not AI guesses.</p>
       <dl class="mt-4 grid grid-cols-2 gap-3 text-sm">
+        <div><dt class="text-ink-soft">Word count</dt><dd class="font-bold">{{ result.measured_metrics.word_count }}</dd></div>
+        {% if job.input_type == "audio" %}
         <div><dt class="text-ink-soft">Duration</dt><dd class="font-bold">{{ result.measured_metrics.duration_seconds }} seconds</dd></div>
         <div><dt class="text-ink-soft">Words per minute</dt><dd class="font-bold">{{ result.measured_metrics.words_per_minute }}</dd></div>
         <div><dt class="text-ink-soft">Filler words</dt><dd class="font-bold">{{ result.measured_metrics.filler_words }}</dd></div>
         <div><dt class="text-ink-soft">Pauses (1s+)</dt><dd class="font-bold">{{ result.measured_metrics.pause_count }}</dd></div>
+        {% endif %}
       </dl>
     </article>
     <article class="rounded-2xl border border-violet/20 bg-white p-5">
@@ -28,7 +32,7 @@
   </section>
 
   <section class="rounded-2xl border border-ink/10 bg-white p-5">
-    <h2 class="font-display text-xl font-bold">Transcript</h2>
+    <h2 class="font-display text-xl font-bold">{% if job.input_type == "audio" %}Transcript{% else %}Your answer{% endif %}</h2>
     {% if transcript %}
     <p class="mt-3 whitespace-pre-wrap leading-relaxed">{{ transcript.text }}</p>
     {% else %}
@@ -53,6 +57,15 @@
       <h3 class="mt-5 font-semibold">Next practice task</h3>
       <p class="mt-1">{{ result.feedback.next_task }}</p>
     </article>
+    <article class="rounded-2xl border border-ink/10 bg-white p-5">
+      <h2 class="font-display text-xl font-bold">More ways to improve</h2>
+      {% for section, title in feedback_sections %}
+      <h3 class="mt-4 font-semibold">{{ title }}</h3>
+      <ul class="mt-1 list-disc space-y-1 pl-5">
+        {% for item in section %}<li>{{ item }}</li>{% empty %}<li>No specific suggestion.</li>{% endfor %}
+      </ul>
+      {% endfor %}
+    </article>
   </section>
 
   <section class="rounded-2xl border border-amber-300 bg-amber-50 p-5">
@@ -61,5 +74,21 @@
       {% for item in result.limitations %}<li>{{ item }}</li>{% endfor %}
     </ul>
   </section>
+  {% elif job.status == "failed" %}
+  <section class="rounded-2xl border border-amber-300 bg-amber-50 p-5" role="status">
+    <h2 class="font-display text-xl font-bold">AI feedback couldn’t be completed</h2>
+    <p class="mt-2">{{ job.error_message|default:"Your saved practice is still available. You can retry later." }}</p>
+    {% if job.attempts < 3 %}
+    <form method="post" action="{% url 'analysis:retry' job.pk %}" class="mt-4">{% csrf_token %}<button type="submit" class="rounded-xl border border-ink/20 px-5 py-3 font-semibold">Retry analysis</button></form>
+    {% endif %}
+  </section>
+  {% else %}
+  <section class="rounded-2xl border border-ink/10 bg-white p-5" role="status">
+    <h2 class="font-display text-xl font-bold">AI analysis in progress</h2>
+    <p class="mt-2">{{ job.stage|default:job.get_status_display }}. This can take a little while.</p>
+    <a href="{% url 'practice:detail' job.session_id %}" class="mt-4 inline-block font-semibold text-violet-ink underline">Return to practice review</a>
+    <a href="" class="ml-4 inline-block font-semibold text-violet-ink underline">Refresh status</a>
+  </section>
+  {% endif %}
 </div>
 {% endblock %}

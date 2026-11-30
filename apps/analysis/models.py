@@ -8,6 +8,7 @@ class AIConsent(models.Model):
     )
     provider = models.CharField(max_length=40, default="fake")
     wording_version = models.CharField(max_length=20)
+    consented = models.BooleanField(default=False)
     agreed_at = models.DateTimeField(auto_now_add=True)
     withdrawn_at = models.DateTimeField(null=True, blank=True)
 
@@ -16,7 +17,7 @@ class AIConsent(models.Model):
 
     @property
     def active(self):
-        return self.withdrawn_at is None
+        return self.consented and self.withdrawn_at is None
 
 
 class AnalysisJob(models.Model):
@@ -39,8 +40,16 @@ class AnalysisJob(models.Model):
     recording = models.ForeignKey(
         "recordings.SessionArtifact",
         on_delete=models.CASCADE,
+        null=True,
+        blank=True,
         related_name="analysis_jobs",
     )
+    input_type = models.CharField(
+        max_length=10,
+        choices=[("typed", "Typed"), ("audio", "Audio")],
+        default="audio",
+    )
+    source_text = models.TextField(blank=True, max_length=20000)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.QUEUED)
     stage = models.CharField(max_length=40, blank=True)
     idempotency_key = models.CharField(max_length=120, unique=True)

@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
+from apps.analysis.services import analysis_configuration_error
 from apps.core.ratelimit import check_all
 from apps.practice.models import PracticeMode, PracticePrompt
 
@@ -241,7 +242,15 @@ def detail(request, session_id):
     return render(
         request,
         "practice/detail.html",
-        {"session": session, "word_count": _word_count(session.answer_text)},
+        {
+            "session": session,
+            "word_count": _word_count(session.answer_text),
+            "recording": session.recordings.filter(status="stored")
+            .order_by("-created_at", "-pk")
+            .first(),
+            "analysis_job": session.analysis_jobs.order_by("-created_at", "-pk").first(),
+            "ai_enabled": not analysis_configuration_error(),
+        },
     )
 
 
