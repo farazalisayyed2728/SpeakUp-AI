@@ -77,7 +77,11 @@ def consent_view(request):
             "consent": consent,
             "consent_version": AI_CONSENT_VERSION,
             "provider": settings.AI_PROVIDER,
-            "model": settings.GEMINI_MODEL,
+            "model": {
+                "gemini": settings.GEMINI_MODEL,
+                "groq": settings.GROQ_MODEL,
+                "ollama": settings.OLLAMA_MODEL,
+            }.get(settings.AI_PROVIDER, ""),
             "next": request.GET.get("next", ""),
         },
     )

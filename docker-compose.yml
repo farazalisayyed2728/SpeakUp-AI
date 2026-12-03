@@ -53,5 +53,19 @@ services:
   heavy-worker:
     <<: *app
     command: celery -A config worker -l info -Q heavy
+  ollama:
+    profiles: ["ai-local"]
+    image: ollama/ollama
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_KEEP_ALIVE: 5m
+    volumes: ["ollamadata:/root/.ollama"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
 volumes:
   pgdata:
+  ollamadata:

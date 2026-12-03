@@ -8,7 +8,13 @@ from apps.notifications.models import Notification
 from apps.recordings.models import SessionArtifact
 from apps.recordings.storage import memory_storage
 from services.ai.metrics import compute_measured_metrics
-from services.ai.providers import FakeProvider, GeminiProvider, ProviderError
+from services.ai.providers import (
+    FakeProvider,
+    GeminiProvider,
+    GroqProvider,
+    OllamaProvider,
+    ProviderError,
+)
 from services.ai.schema import validate_analysis_feedback
 from services.speech import merge_segments
 
@@ -43,6 +49,14 @@ def analysis_configuration_error():
             or getattr(settings, "AI_OUTPUT_PRICE_MICRODOLLARS_PER_MILLION", 0) <= 0
         ):
             return "AI usage is paused until current provider pricing is configured."
+    elif provider == "groq":
+        if not getattr(settings, "GROQ_API_KEY", ""):
+            return "AI feedback is unavailable because the provider is not configured."
+    elif provider == "ollama":
+        if not getattr(settings, "OLLAMA_BASE_URL", "") or not getattr(
+            settings, "OLLAMA_MODEL", ""
+        ):
+            return "Local AI feedback is unavailable because Ollama is not configured."
     elif provider == "fake" and not getattr(settings, "DEBUG", False):
         return "The development-only AI provider cannot be used in production."
     elif provider != "fake":
@@ -60,6 +74,16 @@ def get_provider():
     provider_name = getattr(settings, "AI_PROVIDER", "fake")
     if provider_name == "gemini":
         return GeminiProvider(model=getattr(settings, "GEMINI_MODEL", None))
+    if provider_name == "groq":
+        return GroqProvider(
+            model=getattr(settings, "GROQ_MODEL", None),
+            transcription_model=getattr(settings, "GROQ_TRANSCRIPTION_MODEL", None),
+        )
+    if provider_name == "ollama":
+        return OllamaProvider(
+            base_url=getattr(settings, "OLLAMA_BASE_URL", None),
+            model=getattr(settings, "OLLAMA_MODEL", None),
+        )
     if provider_name == "fake":
         return FakeProvider()
     raise AnalysisUnavailable("The configured AI provider is unsupported.")
@@ -103,6 +127,8 @@ def check_global_budget():
 def create_analysis_job(*, user, recording):
     if recording.user_id != user.pk:
         raise AnalysisUnavailable("Recording is unavailable.")
+    if getattr(settings, "AI_PROVIDER", "fake") == "ollama":
+        raise AnalysisUnavailable("Local Ollama coaching currently supports typed answers only.")
     return _create_job(
         user=user,
         session=recording.session,
@@ -134,7 +160,8 @@ def _create_job(*, user, session, input_type, recording=None, source_text=""):
     if consent is None or consent.provider != getattr(settings, "AI_PROVIDER", "fake"):
         raise NoConsent
     idempotency_part = f"recording:{recording.pk}" if recording else "typed"
-    idempotency_key = f"analysis:{session.pk}:{idempotency_part}:{ANALYSIS_VERSION}"
+    provider_name = getattr(settings, "AI_PROVIDER", "fake")
+    idempotency_key = f"analysis:{session.pk}:{idempotency_part}:{provider_name}:{ANALYSIS_VERSION}"
     existing = AnalysisJob.objects.filter(idempotency_key=idempotency_key).first()
     if existing is not None:
         if existing.status == AnalysisJob.Status.FAILED:

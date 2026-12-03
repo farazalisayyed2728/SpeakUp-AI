@@ -1,4 +1,8 @@
+import json
+from email.message import Message
+from io import BytesIO
 from unittest.mock import MagicMock, Mock, patch
+from urllib.error import HTTPError
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -15,7 +19,13 @@ from apps.analysis.services import (
 )
 from apps.recordings.models import ConsentRecord, SessionArtifact
 from services.ai.metrics import compute_measured_metrics
-from services.ai.providers import FakeProvider, GeminiProvider
+from services.ai.providers import (
+    FakeProvider,
+    GeminiProvider,
+    GroqProvider,
+    OllamaProvider,
+    ProviderError,
+)
 from services.ai.schema import validate_analysis_feedback
 
 
@@ -70,7 +80,7 @@ def test_fake_analysis_pipeline_is_idempotent(client, make_user):
 
 
 @pytest.mark.django_db
-@override_settings(FEATURE_AI_ENABLED=True, DEBUG=True)
+@override_settings(FEATURE_AI_ENABLED=True, AI_PROVIDER="fake", DEBUG=True)
 def test_analysis_requires_separate_consent(make_user):
     user = make_user(verified=True)
     from apps.practice.models import PracticeMode, PracticePrompt
@@ -224,6 +234,95 @@ def test_gemini_api_key_is_sent_in_header_and_usage_is_captured():
     assert request.get_header("X-goog-api-key") == "test-key"
     assert "test-key" not in request.full_url
     assert provider.last_usage == {"promptTokenCount": 17, "candidatesTokenCount": 23}
+
+
+def test_groq_chat_uses_bearer_auth_and_captures_usage():
+    response = MagicMock()
+    response.__enter__.return_value.read.return_value = (
+        b'{"choices":[{"message":{"content":"{}"}}],'
+        b'"usage":{"prompt_tokens":17,"completion_tokens":23}}'
+    )
+    provider = GroqProvider(api_key="test-key", model="groq-test")
+
+    with patch("services.ai.providers.urllib.request.urlopen", return_value=response) as urlopen:
+        assert provider.analyze_communication("A transcript.") == {}
+
+    request = urlopen.call_args.args[0]
+    assert request.get_header("Authorization") == "Bearer test-key"
+    assert "test-key" not in request.full_url
+    assert provider.last_usage == {"promptTokenCount": 17, "candidatesTokenCount": 23}
+
+
+def test_groq_transcription_sends_multipart_audio_and_normalizes_segments():
+    response = MagicMock()
+    response.__enter__.return_value.read.return_value = (
+        b'{"text":"Hello there.","language":"en","segments":'
+        b'[{"start":0.0,"end":1.0,"text":"Hello there."}]}'
+    )
+    provider = GroqProvider(api_key="test-key")
+
+    with patch("services.ai.providers.urllib.request.urlopen", return_value=response) as urlopen:
+        transcription = provider.transcribe_audio(b"audio-data", "audio/webm")
+
+    request = urlopen.call_args.args[0]
+    assert request.full_url.endswith("/audio/transcriptions")
+    assert b'name="model"' in request.data
+    assert b"whisper-large-v3-turbo" in request.data
+    assert b'filename="recording.webm"' in request.data
+    assert b"audio-data" in request.data
+    assert transcription["segments"][0]["text"] == "Hello there."
+
+
+def test_groq_transcription_rejects_unsupported_audio_type():
+    provider = GroqProvider(api_key="test-key")
+    with pytest.raises(ProviderError, match="Unsupported audio type"):
+        provider.transcribe_audio(b"audio-data", "application/octet-stream")
+
+
+def test_groq_cloudflare_access_denial_is_reported_as_provider_unavailable():
+    headers = Message()
+    headers["Server"] = "cloudflare"
+    error = HTTPError(
+        "https://api.groq.com/openai/v1/models",
+        403,
+        "Forbidden",
+        headers,
+        BytesIO(b"error code: 1010"),
+    )
+    provider = GroqProvider(api_key="test-key")
+
+    with patch("services.ai.providers.urllib.request.urlopen", side_effect=error):
+        with pytest.raises(ProviderError) as raised:
+            provider._request("chat/completions", b"{}", "application/json")
+
+    assert raised.value.code == "provider_unavailable"
+
+
+def test_ollama_chat_uses_local_endpoint_and_json_output():
+    response = MagicMock()
+    response.__enter__.return_value.read.return_value = (
+        b'{"message":{"content":"{}"},"prompt_eval_count":17,"eval_count":23}'
+    )
+    provider = OllamaProvider(base_url="http://ollama:11434", model="qwen-test")
+
+    with patch("services.ai.providers.urllib.request.urlopen", return_value=response) as urlopen:
+        assert provider.analyze_communication("A transcript.") == {}
+
+    request = urlopen.call_args.args[0]
+    payload = json.loads(request.data)
+    assert request.full_url == "http://ollama:11434/api/chat"
+    assert payload["model"] == "qwen-test"
+    assert payload["format"] == "json"
+    assert request.get_header("Authorization") is None
+    assert provider.last_usage == {"promptTokenCount": 17, "candidatesTokenCount": 23}
+
+
+def test_ollama_rejects_remote_endpoints_and_audio_inputs():
+    provider = OllamaProvider(base_url="https://api.groq.com")
+    with pytest.raises(ProviderError, match="local HTTP endpoint"):
+        provider.analyze_communication("A transcript.")
+    with pytest.raises(ProviderError, match="typed answers only"):
+        provider.transcribe_audio(b"audio-data", "audio/webm")
 
 
 def test_measured_metrics_are_computed():

@@ -51,6 +51,29 @@ celery -A config worker -l info -Q default
 celery -A config beat -l info
 ```
 
+## Local AI coaching (typed answers)
+
+For AI feedback without a hosted model API, configure `.env` with:
+
+```dotenv
+AI_PROVIDER=ollama
+OLLAMA_BASE_URL=http://ollama:11434
+OLLAMA_MODEL=qwen2.5:3b
+```
+
+Start the optional local model service and download the model once:
+
+```powershell
+docker compose --profile ai-local up -d ollama
+docker compose --profile ai-local exec ollama ollama pull qwen2.5:3b
+docker compose up -d --force-recreate web heavy-worker
+```
+
+The model runs on the machine hosting Docker; its first download requires internet and several
+gigabytes of storage. Ollama is not exposed on a host port. This local provider currently supports
+typed-answer coaching only; audio transcription still requires a separate local speech-to-text
+engine.
+
 ## Quality checks
 
 ```powershell
